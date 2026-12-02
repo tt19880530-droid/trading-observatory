@@ -78,6 +78,20 @@ h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
 .kv{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);gap:4px 12px;margin-top:10px;font-size:13px}
 .kv .k{color:var(--muted)} .kv .v{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.rk-note{margin-bottom:10px;line-height:1.6}
+.rk-row{border-top:1px solid var(--line)}
+.rk-row>summary{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:10px;padding:10px 0;list-style:none;cursor:pointer}
+.rk-row>summary::-webkit-details-marker{display:none}
+.rk-no{font-family:var(--mono);font-size:18px;font-weight:700;color:var(--muted);text-align:center}
+.rk-main{display:flex;flex-direction:column;gap:5px;min-width:0}
+.rk-name{font-weight:600;line-height:1.4}
+.rk-sub{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12px;color:var(--muted)}
+.rk-yen{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:700;text-align:right;white-space:nowrap}
+.rk-yen small{font-size:11px;font-weight:500;color:var(--muted);margin-left:2px}
+.rk-body{margin:0 0 12px 38px;font-size:12px;line-height:1.6;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
+.rk-body .k{color:var(--muted);white-space:nowrap}
+.rk-body .v{min-width:0;overflow-wrap:anywhere}
+.rk-yen .muted{font-size:11px;font-weight:500;font-family:inherit}
 .chip{padding:4px 9px;border-radius:9px;background:var(--panel2);font-size:12px;font-weight:600}
 .bars{margin-top:10px;display:grid;gap:6px}
 .bar{display:grid;grid-template-columns:52px 1fr 84px;align-items:center;gap:8px;font-size:12px}
@@ -1358,15 +1372,18 @@ header>div{min-width:0} header .btn{padding:8px}
     const el = $("resRanking");
     if (!el) return;
     if (!k || !Array.isArray(k.rows) || !k.rows.length) { el.innerHTML = '<div class="empty">ランキングのデータがありません</div>'; return; }
-    const order = { A: 0, B: 1, C: 2 }, pill = { A: "ok", B: "warn", C: "bad" }, label = { A: "強い", B: "中", C: "弱い" };
+    const order = { A: 0, B: 1, C: 2 }, pill = { A: "ok", B: "warn", C: "bad" }, label = { A: "根拠 強", B: "根拠 中", C: "根拠 弱" };
     const rows = [...k.rows].sort((a, b) => (order[a.tier] ?? 9) - (order[b.tier] ?? 9)
       || (b.yen_per_1m_yr ?? -1) - (a.yen_per_1m_yr ?? -1));
-    const yen = (v) => v == null ? "—" : "約" + Math.round(v / 10000).toLocaleString() + "万円";
-    el.innerHTML = `<div class="note" style="margin-bottom:8px;line-height:1.6">${esc(k.note || "")}${k.updated ? `（${esc(k.updated)}更新）` : ""}</div>
-      <div style="overflow-x:auto"><table class="variants" aria-label="期待収益ランキング"><thead><tr><th>#</th><th>戦略</th><th>根拠</th><th>年間（100万円あたり）</th><th>状態</th></tr></thead><tbody>
-      ${rows.map((r, i) => `<tr><td>${i + 1}</td><td><details><summary>${esc(r.name)}</summary><div class="note" style="margin:4px 0;line-height:1.6">${esc(r.market || "")}<br>1回あたり: ${esc(r.per_trade || "—")}<br>${esc(r.basis || "")}${r.folder ? `<br>報告: docs/research/ideas/${esc(r.folder)}` : ""}</div></details></td>
-        <td><span class="pill ${pill[r.tier] || "warn"}">${r.tier || "?"} ${label[r.tier] || ""}</span></td><td>${yen(r.yen_per_1m_yr)}</td><td>${esc(r.status || "")}</td></tr>`).join("")}
-      </tbody></table></div>`;
+    const yen = (v) => v == null ? '<span class="muted">年額<br>未算出</span>' : `約${Math.round(v / 10000).toLocaleString()}<small>万円/年</small>`;
+    el.innerHTML = `<div class="note rk-note">${esc(k.note || "")}${k.updated ? `（${esc(k.updated)}更新）` : ""}</div>
+      ${rows.map((r, i) => `<details class="rk-row"><summary>
+          <span class="rk-no">${i + 1}</span>
+          <span class="rk-main"><span class="rk-name">${esc(r.name)}</span>
+            <span class="rk-sub"><span class="pill ${pill[r.tier] || "warn"}">${label[r.tier] || r.tier || "?"}</span><span class="rk-status">${esc(r.status || "")}</span><span class="rk-mkt">${esc(r.market || "")}</span></span></span>
+          <span class="rk-yen">${yen(r.yen_per_1m_yr)}</span></summary>
+        <div class="rk-body"><span class="k">1回あたり</span><span class="v">${esc(r.per_trade || "—")}</span>
+          <span class="k">補足</span><span class="v">${esc(r.basis || "—")}</span>${r.folder ? `<span class="k">報告</span><span class="v">${esc(r.folder)}</span>` : ""}</div></details>`).join("")}`;
   }
 
   function renderResearch(r, tasks) {
