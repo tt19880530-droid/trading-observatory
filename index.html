@@ -329,6 +329,8 @@ header>div{min-width:0} header .btn{padding:8px}
   <div class="page" id="page-research" hidden>
   <h2>ひとことで</h2>
   <section class="card" id="resHead"></section>
+  <h2>期待収益ランキング</h2>
+  <section class="card" id="resRanking"></section>
   <h2>取り入れたもの・始めたもの</h2>
   <section class="card" id="resAdopted"></section>
   <h2>最近の研究（直近3週間）</h2>
@@ -1351,6 +1353,22 @@ header>div{min-width:0} header .btn{padding:8px}
   const VERDICT = { ADOPT: ["ok", "採用"], COLLECT: ["warn", "収集"], WATCH: ["warn", "観察"], REJECT: ["bad", "棄却"] };
   let resFilter = "ALL", resData = null;
   const TRACK = { general: "汎用", copy: "コピー", portfolio: "配分", factory: "ファクトリー", wild: "ワイルド" };
+  // Owner 2026-12-02: strategies ranked by evidence tier, then expected yen per 1M JPY a year.
+  function renderRanking(k) {
+    const el = $("resRanking");
+    if (!el) return;
+    if (!k || !Array.isArray(k.rows) || !k.rows.length) { el.innerHTML = '<div class="empty">ランキングのデータがありません</div>'; return; }
+    const order = { A: 0, B: 1, C: 2 }, pill = { A: "ok", B: "warn", C: "bad" }, label = { A: "強い", B: "中", C: "弱い" };
+    const rows = [...k.rows].sort((a, b) => (order[a.tier] ?? 9) - (order[b.tier] ?? 9)
+      || (b.yen_per_1m_yr ?? -1) - (a.yen_per_1m_yr ?? -1));
+    const yen = (v) => v == null ? "—" : "約" + Math.round(v / 10000).toLocaleString() + "万円";
+    el.innerHTML = `<div class="note" style="margin-bottom:8px;line-height:1.6">${esc(k.note || "")}${k.updated ? `（${esc(k.updated)}更新）` : ""}</div>
+      <div style="overflow-x:auto"><table class="variants" aria-label="期待収益ランキング"><thead><tr><th>#</th><th>戦略</th><th>根拠</th><th>年間（100万円あたり）</th><th>状態</th></tr></thead><tbody>
+      ${rows.map((r, i) => `<tr><td>${i + 1}</td><td><details><summary>${esc(r.name)}</summary><div class="note" style="margin:4px 0;line-height:1.6">${esc(r.market || "")}<br>1回あたり: ${esc(r.per_trade || "—")}<br>${esc(r.basis || "")}${r.folder ? `<br>報告: docs/research/ideas/${esc(r.folder)}` : ""}</div></details></td>
+        <td><span class="pill ${pill[r.tier] || "warn"}">${r.tier || "?"} ${label[r.tier] || ""}</span></td><td>${yen(r.yen_per_1m_yr)}</td><td>${esc(r.status || "")}</td></tr>`).join("")}
+      </tbody></table></div>`;
+  }
+
   function renderResearch(r, tasks) {
     resData = r || { results: [], counts: {}, backlog: {} };
     const c = resData.counts || {}, total = Object.values(c).reduce((a, b) => a + b, 0);
@@ -1364,6 +1382,7 @@ header>div{min-width:0} header .btn{padding:8px}
     }).join("") : '<div class="empty">該当なし</div>';
     $("resList").insertAdjacentHTML("afterbegin", `<div class="note">表示は直近${resData.results?.length || 0}件から絞込み ${rows.length}件。全期間${total}件の過去分をこの画面から取得する機能はありません。</div>`);
     renderResearchSummary(resData.summary, resData.fable, c, total, tasks);
+    renderRanking(resData.ranking);
     renderAdopted(resData.adoptions || [], resData.recent || []);
     const bl = resData.backlog || {};
     const keys = Object.keys(bl);
