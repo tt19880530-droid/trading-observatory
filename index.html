@@ -1035,6 +1035,7 @@ header>div{min-width:0} header .btn{padding:8px}
 
   const PNL_LANES = [
     ["total_all", "全体（GMO＋Saxo・入出金を除く）", "var(--text)"],
+    ["bench_sp500", "比較：同じお金をS&P500（円）", "var(--muted)"], ["bench_nikkei", "比較：同じお金を日経平均", "var(--k-nikkei)"],
     ["gmo_copy", "GMOコピー", "var(--k-copy)"], ["gmo_basis_arb", "価格差", "var(--k-arb)"],
     ["saxo_copy_legacy", "旧Saxoコピー（11/3まで）", "var(--k-saxo)"], ["saxo_copy", "TQQQ・金の保有（11/3〜）", "var(--accent)"], ["saxo_nikkei_fade", "Saxo日経（確定＋含み）", "var(--k-nikkei)"],
     ["saxo_usdjpy_fix", "Saxo仲値（確定＋含み）", "var(--k-fx)"], ["saxo_index_canary", "Saxo夜指数（確定＋含み）", "var(--k-trend2)"], ["saxo_usdjpy_breakout", "Saxoブレイク（確定＋含み）", "var(--k-fx)"], ["saxo_jp_200a_fade", "Saxo 200A（確定＋含み・11/13〜）", "var(--k-nikkei)"], ["saxo_jp_stocks", "Saxo日本株（Saxo確定・11/12〜）", "var(--k-saxo)"], ["saxo_us_crash_rebound", "SOXX急落反発（確定＋含み・11/23〜）", "var(--k-trend2)"], ["saxo_jp225_monday_night", "月曜夜の日経（確定・11/24〜）", "var(--k-nikkei)"], ["saxo_headroom_slot", "米IT決算後ドリフト（確定＋含み・11/27〜）", "var(--k-saxo)"], ["saxo_fx_canary", "FXカナリア（確定＋含み・12/2〜）", "var(--k-fx)"], ["saxo_us_ai_news", "米国AIニュース（確定・12/4〜）", "var(--k-saxo)"], ["owner_discretionary", "裁量・例外枠（手動）", "var(--k-trend2)"],
@@ -1042,7 +1043,7 @@ header>div{min-width:0} header .btn{padding:8px}
     ["gmo_trend_only", "トレンド主体（推定）", "var(--k-trend)"], ["gmo_trend_measured", "トレンド実測（10/7〜）", "var(--k-trend2)"],
     ["gmo_crypto_trend", "GMO口座全体（トレンド含む）", "var(--k-gmo)"],
   ];
-  const PNL_DEFAULT = ["total_all", "gmo_copy", "gmo_basis_arb", "saxo_copy_legacy", "saxo_copy", "gmo_unallocated", "saxo_unallocated", "saxo_nikkei_fade", "saxo_usdjpy_fix", "saxo_index_canary", "saxo_usdjpy_breakout", "saxo_jp_200a_fade", "saxo_jp_stocks", "saxo_us_crash_rebound", "saxo_jp225_monday_night", "saxo_headroom_slot", "saxo_fx_canary", "saxo_us_ai_news", "owner_discretionary", "gmo_trend_measured"];
+  const PNL_DEFAULT = ["total_all", "bench_sp500", "bench_nikkei", "gmo_copy", "gmo_basis_arb", "saxo_copy_legacy", "saxo_copy", "gmo_unallocated", "saxo_unallocated", "saxo_nikkei_fade", "saxo_usdjpy_fix", "saxo_index_canary", "saxo_usdjpy_breakout", "saxo_jp_200a_fade", "saxo_jp_stocks", "saxo_us_crash_rebound", "saxo_jp225_monday_night", "saxo_headroom_slot", "saxo_fx_canary", "saxo_us_ai_news", "owner_discretionary", "gmo_trend_measured"];
   function pnlShown() {
     try {
       const v = JSON.parse(localStorage.getItem("pnlShown")), known = JSON.parse(localStorage.getItem("pnlKnown") || "null");
@@ -1098,7 +1099,7 @@ header>div{min-width:0} header .btn{padding:8px}
     for (const s of series.filter((x) => shown.has(x.key))) {
       const step = s.key === "gmo_copy" || s.key === "gmo_basis_arb";
       const d = s.pts.map((p, i) => i ? (step ? `H${X(p.t)}V${Y(p.v)}` : `L${X(p.t)},${Y(p.v)}`) : `M${X(p.t)},${Y(p.v)}`).join("");
-      g += `<path data-lane="${s.key}" d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.key === "total_all" ? 3 : 1.8}" stroke-linejoin="round"/>`;
+      g += `<path data-lane="${s.key}" d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.key === "total_all" ? 3 : 1.8}"${s.key.startsWith("bench_") ? ' stroke-dasharray="6 4"' : ""} stroke-linejoin="round"/>`;
       if (s.pts.length) { const p = s.pts.at(-1); g += `<circle cx="${X(p.t)}" cy="${Y(p.v)}" r="2.5" fill="${s.color}"/>`; }
     }
     g += `<text x="${P.l}" y="${H-5}" font-size="10" fill="var(--muted)">${jst(start)}</text><text x="${W-P.r}" y="${H-5}" text-anchor="end" font-size="10" fill="var(--muted)">${jst(end)}</text>`;
