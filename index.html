@@ -343,6 +343,8 @@ header>div{min-width:0} header .btn{padding:8px}
   <div class="page" id="page-research" hidden>
   <h2>ひとことで</h2>
   <section class="card" id="resHead"></section>
+  <h2>実際の損益ランキング（実弾＋紙上）</h2>
+  <section class="card" id="resPnlRank"></section>
   <h2>期待収益ランキング</h2>
   <section class="card" id="resRanking"></section>
   <h2>取り入れたもの・始めたもの</h2>
@@ -782,6 +784,7 @@ header>div{min-width:0} header .btn{padding:8px}
     window.__codexTasks = f.codex_tasks || [];
     renderCodex(f.codex_tasks || []);
     renderResearch(f.research, f.codex_tasks || []);
+    renderPnlRank(f.pnl_ranking);
     renderLiveChanges(f.live_changes || []);
     renderExposure(f.exposure);
     $("dailyReview").innerHTML = f.daily_review?.text ? `<div class="review">${reviewMarkdown(f.daily_review.text)}</div><div class="note">毎朝7:45にCodexが前日を振り返り（読むだけ・注文や設定の変更はしません）。${esc(jst(f.daily_review.updated_at))} 作成</div>` : '<div class="note">まだありません（毎朝7:45に作成）</div>';
@@ -1369,6 +1372,21 @@ header>div{min-width:0} header .btn{padding:8px}
   let resFilter = "ALL", resData = null;
   const TRACK = { general: "汎用", copy: "コピー", portfolio: "配分", factory: "ファクトリー", wild: "ワイルド" };
   // Owner 2026-12-02: strategies ranked by evidence tier, then expected yen per 1M JPY a year.
+  function renderPnlRank(k) {
+    const el = $("resPnlRank");
+    if (!el) return;
+    if (!k || !Array.isArray(k.rows) || !k.rows.length) { el.innerHTML = '<div class="empty">データがありません</div>'; return; }
+    const yen = (v) => `<span style="color:${v >= 0 ? "var(--pos,#1a7f37)" : "var(--neg,#c0392b)"}">${v >= 0 ? "+" : ""}${Math.round(v).toLocaleString()}円</span>`;
+    el.innerHTML = `<div class="note rk-note">${esc(k.note || "")}</div>
+      ${k.rows.map((r, i) => `<details class="rk-row"><summary>
+          <span class="rk-no">${i + 1}</span>
+          <span class="rk-main"><span class="rk-name">${esc(r.name)}</span>
+            <span class="rk-sub"><span class="pill ${r.kind === "実弾" ? "ok" : "warn"}">${esc(r.kind)}</span>
+            <span class="rk-status">${r.since ? esc(r.since) + "〜" : ""}${r.n != null ? "　" + esc(r.n) + "回" : ""}</span></span></span>
+          <span class="rk-yen">${yen(r.pnl_jpy)}</span></summary>
+        <div class="rk-body"><span class="k">補足</span><span class="v">${esc(r.basis || "—")}</span></div></details>`).join("")}`;
+  }
+
   function renderRanking(k) {
     const el = $("resRanking");
     if (!el) return;
