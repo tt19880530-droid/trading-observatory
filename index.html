@@ -1686,8 +1686,9 @@ header>div{min-width:0} header .btn{padding:8px}
       : actRow("Antigravity 5時間（活動量）", ag.five_hour, ag.observed_at) + actRow("Antigravity 7日（活動量）", ag.seven_day, ag.observed_at);
     const cxRows = [cx.primary, cx.secondary].filter(Boolean).map((w, i) => row(`Codex ${w.window_minutes ? win(w.window_minutes) + "枠" : i ? "副枠" : "主枠"}`, w, cx.observed_at)).join("") || row("Codex", null);
     const credit = cx.credit_balance != null ? `<div class="hrow"><div>Codex 追加クレジット<div class="sub muted" style="font-size:11px">残高</div></div><span class="pill ok">${cx.credit_balance.toLocaleString("ja-JP")}</span></div>` : "";
-    const note = `<div class="sub muted" style="font-size:11px;margin-top:6px">Claude は Claude Code 稼働時に枠％を更新（未取得時は実トークン活動量を表示）。Neon（Gemini）は `agy usage` の使用率（1時間ごと）。Codex は最後の作業時点の値。</div>`;
-    $("aiUsage").innerHTML = clRows + agRows + cxRows + credit + note;
+    const rc = cx.reset_credits, resets = rc ? `<div class="hrow"><div>Codex 完全リセット権<div class="sub muted" style="font-size:11px">${(rc.credits || []).map(c => "期限 " + jst(c.expires_at * 1000) + (left(c.expires_at) ? "（あと" + left(c.expires_at) + "）" : "")).join(" ／ ") || "期限情報なし"} ・ 使うかはオーナー判断</div></div><span class="pill ${rc.available ? "ok" : "warn"}">${rc.available}回</span></div>` : "";
+    const note = `<div class="sub muted" style="font-size:11px;margin-top:6px">Claude は `claude -p /usage`（トークン消費なし）で1時間ごとに枠％を取得。Neon（Gemini）は `agy usage` の使用率（1時間ごと）。Codex は最後の作業時点の値。</div>`;
+    $("aiUsage").innerHTML = clRows + agRows + cxRows + credit + resets + note;
   }
 
   function renderHealth(f) {
