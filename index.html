@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trading Observatory</title>
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261114100500">
+<meta name="build" content="20261208081000">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
@@ -1664,19 +1664,30 @@ header>div{min-width:0} header .btn{padding:8px}
 
   function renderAiUsage(u) {
     const left = (ts) => { const m = (ts * 1000 - Date.now()) / 60000; return m <= 0 ? null : m >= 1440 ? `${Math.floor(m / 1440)}日${Math.floor(m % 1440 / 60)}時間` : m >= 60 ? `${Math.floor(m / 60)}時間${Math.round(m % 60)}分` : `${Math.round(m)}分`; };
-    const row = (label, w, seenAt) => {
-      if (!w) return `<div class="hrow"><div>${label}<div class="sub muted" style="font-size:11px">未取得</div></div><span class="pill warn">—</span></div>`;
+    const fmtTok = (n) => !Number.isFinite(n) ? "0" : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(Math.round(n));
+    const actRow = (label, a, seenAt, fallbackNote) => {
+      if (!a) return `<div class="hrow"><div>${label}<div class="sub muted" style="font-size:11px">${fallbackNote || "直近の利用なし"}</div></div><span class="pill warn">—</span></div>`;
+      const tot = (a.input_tokens || 0) + (a.output_tokens || 0) + (a.cache_read_tokens || 0);
+      const sub = `${a.calls}回 ・ 出力 ${fmtTok(a.output_tokens)} / 入力 ${fmtTok((a.input_tokens || 0) + (a.cache_read_tokens || 0))} tok ・ 観測 ${jst(seenAt)}`;
+      return `<div class="hrow"><div style="flex:1;min-width:0">${label}<div class="sub muted" style="font-size:11px">${sub}</div></div><span class="pill ok">${fmtTok(tot)}</span></div>`;
+    };
+    const row = (label, w, seenAt, act) => {
+      if (!w) return act ? actRow(label + "（活動量）", act, seenAt) : `<div class="hrow"><div>${label}<div class="sub muted" style="font-size:11px">未取得</div></div><span class="pill warn">—</span></div>`;
       const reset = Number.isFinite(w.resets_at) ? w.resets_at : null, rem = reset ? left(reset) : null, stale = reset && !rem;
       const pct = Math.max(0, Math.min(100, w.used_percent)), cls = stale ? "warn" : pct >= 90 ? "bad" : pct >= 70 ? "warn" : "ok";
       const color = cls === "bad" ? "var(--neg)" : cls === "warn" ? "var(--warn)" : "var(--pos)";
-      const sub = stale ? "リセット済み（次の利用で更新）" : `リセットまで ${rem ?? "不明"}${reset ? "（" + jst(reset * 1000) + "）" : ""}`;
+      const actSub = act ? ` ・ ${act.calls}回 / 出力${fmtTok(act.output_tokens)}` : "";
+      const sub = (stale ? "リセット済み（次の利用で更新）" : `リセットまで ${rem ?? "不明"}${reset ? "（" + jst(reset * 1000) + "）" : ""}`) + actSub;
       return `<div class="hrow"><div style="flex:1;min-width:0">${label}<div class="track" style="height:6px;margin:5px 0;background:var(--panel2);border-radius:6px;overflow:hidden"><div style="width:${stale ? 0 : pct}%;height:100%;background:${color}"></div></div><div class="sub muted" style="font-size:11px">${sub} ・ 観測 ${jst(seenAt)}</div></div><span class="pill ${cls}">${stale ? "0" : pct.toFixed(0)}%</span></div>`;
     };
-    const cl = u?.claude || {}, cx = u?.codex || {}, win = (m) => m >= 1440 ? `${Math.round(m / 1440)}日` : `${Math.round(m / 60)}時間`;
+    const cl = u?.claude || {}, ag = u?.antigravity || {}, cx = u?.codex || {}, win = (m) => m >= 1440 ? `${Math.round(m / 1440)}日` : `${Math.round(m / 60)}時間`;
+    const clRows = row("Claude 5時間枠", cl.five_hour, cl.observed_at, cl.activity?.five_hour) + row("Claude 7日枠", cl.seven_day, cl.observed_at, cl.activity?.seven_day);
+    const agRows = ag.limits ? row("Neon（Gemini）5時間枠", ag.limits.five_hour, ag.limits_observed_at, ag.five_hour) + row("Neon（Gemini）週の枠", ag.limits.seven_day, ag.limits_observed_at, ag.seven_day)
+      : actRow("Antigravity 5時間（活動量）", ag.five_hour, ag.observed_at) + actRow("Antigravity 7日（活動量）", ag.seven_day, ag.observed_at);
     const cxRows = [cx.primary, cx.secondary].filter(Boolean).map((w, i) => row(`Codex ${w.window_minutes ? win(w.window_minutes) + "枠" : i ? "副枠" : "主枠"}`, w, cx.observed_at)).join("") || row("Codex", null);
     const credit = cx.credit_balance != null ? `<div class="hrow"><div>Codex 追加クレジット<div class="sub muted" style="font-size:11px">残高</div></div><span class="pill ok">${cx.credit_balance.toLocaleString("ja-JP")}</span></div>` : "";
-    const note = `<div class="sub muted" style="font-size:11px;margin-top:6px">Claude は Mac で Claude Code を開いている間だけ更新。Codex は最後の作業時点の値。</div>`;
-    $("aiUsage").innerHTML = row("Claude 5時間枠", cl.five_hour, cl.observed_at) + row("Claude 7日枠", cl.seven_day, cl.observed_at) + cxRows + credit + note;
+    const note = `<div class="sub muted" style="font-size:11px;margin-top:6px">Claude は Claude Code 稼働時に枠％を更新（未取得時は実トークン活動量を表示）。Neon（Gemini）は `agy usage` の使用率（1時間ごと）。Codex は最後の作業時点の値。</div>`;
+    $("aiUsage").innerHTML = clRows + agRows + cxRows + credit + note;
   }
 
   function renderHealth(f) {
