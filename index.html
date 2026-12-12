@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trading Observatory</title>
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261208081000">
+<meta name="build" content="20261212151200">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
@@ -50,7 +50,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 .lane-row>summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;list-style:none}
 .lane-row>summary::-webkit-details-marker{display:none}
 .lane-row .nm{flex:1 1 9em;min-width:0;overflow-wrap:anywhere}
-.lane-row .res{font-family:var(--mono);font-size:12px;margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lane-row .res{font-family:var(--mono);font-size:12px;margin-left:auto;font-variant-numeric:tabular-nums}
 .lane-row .when{flex-basis:100%;font-size:10.5px;font-weight:400;margin-top:-2px}
 .tband{position:relative;flex-basis:100%;height:8px;background:var(--panel2);border-radius:4px;margin-top:4px}
 .tband i{position:absolute;top:0;bottom:0;background:var(--accent);border-radius:4px}
@@ -138,8 +138,23 @@ input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--lin
 .cal-sum .k{color:var(--muted);font-size:11px}.cal-sum .v{font-family:var(--mono);font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}
 .grid>*{min-width:0}
 .tabs{max-width:100%;flex-wrap:wrap}
-.pagetabs{width:100%;margin:16px 0 0;position:sticky;top:max(8px,env(safe-area-inset-top));z-index:5;box-shadow:0 -8px 0 0 var(--bg),0 6px 14px -8px rgba(0,0,0,.5)}.pagetabs button{flex:1;padding:11px 6px;font-size:14px;min-height:44px;white-space:nowrap}@media(max-width:480px){.pagetabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}.pagetabs button{padding:9px 0;font-size:12px;min-height:38px}}
 .tabs button{min-height:36px}
+.pagetabs{width:100%;margin:16px 0 0;position:sticky;top:max(8px,env(safe-area-inset-top));z-index:5;box-shadow:0 -8px 0 0 var(--bg),0 6px 14px -8px rgba(0,0,0,.5)}
+.pagetabs button{flex:1;padding:10px 5px;font-size:14px;min-height:44px;white-space:nowrap}
+.pagetabs button.on{color:var(--accent);font-weight:700;box-shadow:inset 0 -2px var(--accent)}
+#morePages{display:none}
+#resList summary,#codex summary,.lane-row .res{overflow-wrap:anywhere}
+.lane-row .res{max-width:100%;white-space:normal}
+@media(max-width:850px){
+  .pagetabs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px}
+  .pagetabs button{grid-column:span 2;padding:8px 0;font-size:clamp(12px,3.4vw,14px)}
+  #morePages{display:block}
+  .pagetabs:not(.expanded) #morePages~button{display:none}
+  .pagetabs #morePages~button{white-space:normal;overflow-wrap:anywhere}
+  .pagetabs button:is([data-p="tasks"],[data-p="weights"],[data-p="tax"],[data-p="fp"]){grid-column:span 3}
+  .pagetabs button[data-p="household"]{grid-column:span 4}
+  .lane-row .res{flex-basis:100%}
+}
 @media(max-width:480px){.hero .big{font-size:32px}.deltas{gap:6px}.delta{padding:8px}.delta .v{font-size:12px}.card{padding:14px}h2{margin-top:22px}.btn{min-height:40px}}
 .wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
 body{overflow-x:hidden}
@@ -184,7 +199,14 @@ header>div{min-width:0} header .btn{padding:8px}
   </section>
 
   <nav class="tabs pagetabs" id="pageTabs" aria-label="表示切替">
-    <button data-p="overview" class="on">概要</button><button data-p="review">振り返り</button><button data-p="orders">注文履歴</button><button data-p="household">家計</button><button data-p="tax">税金</button><button data-p="fp">FP</button><button data-p="weights">票の重み</button><button data-p="ops">運用</button><button data-p="ai">AI直感</button><button data-p="research">研究</button><button data-p="tasks">依頼・進捗</button>
+    <button data-p="overview" class="on" aria-current="page">概要</button>
+    <button data-p="orders">注文履歴</button>
+    <button data-p="review">振り返り</button>
+    <button data-p="ops">運用</button>
+    <button id="morePages" aria-expanded="false">その他⌄</button>
+    <button data-p="research">研究</button><button data-p="tasks" data-short="進捗">依頼・進捗</button>
+    <button data-p="ai" data-short="AI">AI直感</button><button data-p="weights" data-short="重み">票の重み</button>
+    <button data-p="household">家計</button><button data-p="tax">税金</button><button data-p="fp">FP</button>
   </nav>
 
   <div class="page" id="page-overview">
@@ -376,14 +398,14 @@ header>div{min-width:0} header .btn{padding:8px}
   </div>
 
   <div class="page" id="page-ops" hidden>
-  <h2>Codex の作業</h2>
-  <section class="card" id="codex"></section>
-
-  <h2>AI 利用量・リセット</h2>
+  <h2>AI 残量・リセット</h2>
   <section class="card health" id="aiUsage"></section>
 
   <h2>稼働状況</h2>
   <section class="card health" id="health"></section>
+
+  <h2>Codex の作業</h2>
+  <section class="card" id="codex"></section>
 
   <h2>戦略のしくみ</h2>
   <section class="card rules">
@@ -435,6 +457,7 @@ header>div{min-width:0} header .btn{padding:8px}
   }
 
   async function load() {
+    if ($("refresh").disabled) return;
     const btn = $("refresh"), prevGen = feed && feed.generated_at;
     if (btn) { btn.disabled = true; btn.textContent = "更新中…"; }
     try { await loadInner(prevGen); } finally { if (btn) { btn.disabled = false; btn.textContent = "更新"; } }
@@ -446,13 +469,17 @@ header>div{min-width:0} header .btn{padding:8px}
       const r = await fetch(`https://api.github.com/repos/${c.repo}/contents/${FEED_PATH}?ref=${encodeURIComponent(c.branch)}&t=${Date.now()}`,
         { headers: { Authorization: `Bearer ${c.token}`, Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
       if (!r.ok) throw new Error("HTTP " + r.status);
-      feed = await r.json();
+      const next = await r.json();
+      if (!next?.lanes || typeof next.lanes !== "object" || Array.isArray(next.lanes) || !Number.isFinite(Date.parse(next.generated_at)))
+        throw new Error("データが不完全です");
+      feed = next;
       dropFailedSaxoReads(feed);
       try { localStorage.setItem("obs.feedCache", JSON.stringify(feed)); } catch (_) { try { localStorage.removeItem("obs.feedCache"); } catch (__) {} }
       const same = prevGen && prevGen === feed.generated_at;
       $("fetchedAt").textContent = `確認 ${new Date().toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit", second: "2-digit" })}・データ ${jst(feed.generated_at)}時点` + (same ? "（新データなし。約5分ごとに更新）" : "（更新しました）");
       render();
     } catch (e) {
+      $("fetchedAt").textContent = feed?.generated_at ? "保存データを表示中 ・ " + jst(feed.generated_at) + "時点" : "";
       $("freshPill").className = "pill bad"; $("freshPill").textContent = "取得失敗: " + e.message;
     }
   }
@@ -726,15 +753,16 @@ header>div{min-width:0} header .btn{padding:8px}
     const f = feed, hist = f.equity_history || [];
     const age = ageMin(f.generated_at);
     const p = $("freshPill");
-    p.className = "pill " + (age < 90 ? "ok" : age < 240 ? "warn" : "bad");
-    p.textContent = age < 90 ? "最新" : `データが${Math.round(age / 60)}時間前`;
+    p.className = "pill " + (age >= 0 && age < 15 ? "ok" : age < 90 ? "warn" : "bad");
+    p.textContent = !Number.isFinite(age) || age < -1 ? "時刻を確認" : age < 1 ? "1分未満" :
+      age < 90 ? `${Math.floor(age)}分前` : `${Math.floor(age/60)}時間${Math.floor(age%60)}分前`;
     // A lane that could not read its broker (network/auth down) is shown at its last value; say so.
     const failed = (l) => /FAIL|ERROR/.test(String(l?.status || "")) || l?.auth_expired;
     const carried = [...new Set([...(f.equity_carried_forward || []).filter((k) => !k.endsWith("_suspect")),
       ...(failed(f.lanes?.gmo_crypto_trend) ? ["gmo_crypto"] : []), ...(failed(f.lanes?.saxo_copy) ? ["saxo"] : [])])];
-    if (age < 90 && carried.length) {
-      p.className = "pill warn";
-      p.textContent = `${carried.map((k) => k === "saxo" ? "Saxo" : "GMO").join("・")}は前回値（取得できず）`;
+    if (carried.length) {
+      if (!p.classList.contains("bad")) p.className = "pill warn";
+      p.textContent += ` ・ ${carried.map((k) => k === "saxo" ? "Saxo" : "GMO").join("・")}は前回値（取得できず）`;
     }
     $("total").textContent = yen(f.total_equity_jpy);
     // Change over the window, excluding owner-confirmed deposits dated inside it, with a percentage.
@@ -1672,13 +1700,13 @@ header>div{min-width:0} header .btn{padding:8px}
       return `<div class="hrow"><div style="flex:1;min-width:0">${label}<div class="sub muted" style="font-size:11px">${sub}</div></div><span class="pill ok">${fmtTok(tot)}</span></div>`;
     };
     const row = (label, w, seenAt, act) => {
-      if (!w) return act ? actRow(label + "（活動量）", act, seenAt) : `<div class="hrow"><div>${label}<div class="sub muted" style="font-size:11px">未取得</div></div><span class="pill warn">—</span></div>`;
+      if (!Number.isFinite(w?.used_percent) || w.used_percent < 0 || w.used_percent > 100) return act ? actRow(label + "（活動量）", act, seenAt) : `<div class="hrow"><div>${label}<div class="sub muted" style="font-size:11px">未取得</div></div><span class="pill warn">—</span></div>`;
       const reset = Number.isFinite(w.resets_at) ? w.resets_at : null, rem = reset ? left(reset) : null, stale = reset && !rem;
-      const pct = Math.max(0, Math.min(100, w.used_percent)), cls = stale ? "warn" : pct >= 90 ? "bad" : pct >= 70 ? "warn" : "ok";
+      const pct = w.used_percent, cls = stale ? "warn" : pct >= 90 ? "bad" : pct >= 70 ? "warn" : "ok";
       const color = cls === "bad" ? "var(--neg)" : cls === "warn" ? "var(--warn)" : "var(--pos)";
       const actSub = act ? ` ・ ${act.calls}回 / 出力${fmtTok(act.output_tokens)}` : "";
-      const sub = (stale ? "リセット済み（次の利用で更新）" : `リセットまで ${rem ?? "不明"}${reset ? "（" + jst(reset * 1000) + "）" : ""}`) + actSub;
-      return `<div class="hrow"><div style="flex:1;min-width:0">${label}<div class="track" style="height:6px;margin:5px 0;background:var(--panel2);border-radius:6px;overflow:hidden"><div style="width:${stale ? 0 : pct}%;height:100%;background:${color}"></div></div><div class="sub muted" style="font-size:11px">${sub} ・ 観測 ${jst(seenAt)}</div></div><span class="pill ${cls}">${stale ? "0" : pct.toFixed(0)}%</span></div>`;
+      const sub = (stale ? "リセット予定時刻を経過・再取得待ち" : `リセットまで ${rem ?? "不明"}${reset ? "（" + jst(reset * 1000) + "）" : ""}`) + actSub;
+      return `<div class="hrow"><div style="flex:1;min-width:0">${label}<div class="track" style="height:6px;margin:5px 0;background:var(--panel2);border-radius:6px;overflow:hidden"><div style="width:${stale ? 0 : 100-pct}%;height:100%;background:${color}"></div></div><div class="sub muted" style="font-size:11px">${stale ? "" : "使用 " + pct.toFixed(0) + "% ・ "}${sub} ・ 観測 ${jst(seenAt)}</div></div><span class="pill ${cls}">${stale ? "未確認" : "残り " + (100-pct).toFixed(0) + "%"}</span></div>`;
     };
     const cl = u?.claude || {}, ag = u?.antigravity || {}, cx = u?.codex || {}, win = (m) => m >= 1440 ? `${Math.round(m / 1440)}日` : `${Math.round(m / 60)}時間`;
     const clRows = row("Claude 5時間枠", cl.five_hour, cl.observed_at, cl.activity?.five_hour) + row("Claude 7日枠", cl.seven_day, cl.observed_at, cl.activity?.seven_day);
@@ -1688,7 +1716,7 @@ header>div{min-width:0} header .btn{padding:8px}
     const credit = cx.credit_balance != null ? `<div class="hrow"><div>Codex 追加クレジット<div class="sub muted" style="font-size:11px">残高</div></div><span class="pill ok">${cx.credit_balance.toLocaleString("ja-JP")}</span></div>` : "";
     const rc = cx.reset_credits, resets = rc ? `<div class="hrow"><div>Codex 完全リセット権<div class="sub muted" style="font-size:11px">${(rc.credits || []).map(c => "期限 " + jst(c.expires_at * 1000) + (left(c.expires_at) ? "（あと" + left(c.expires_at) + "）" : "")).join(" ／ ") || "期限情報なし"} ・ 使うかはオーナー判断</div></div><span class="pill ${rc.available ? "ok" : "warn"}">${rc.available}回</span></div>` : "";
     const note = `<div class="sub muted" style="font-size:11px;margin-top:6px">Claude は claude -p /usage （トークン消費なし）で1時間ごとに枠％を取得。Neon（Gemini）は agy usage の使用率（1時間ごと）。Codex は最後の作業時点の値。</div>`;
-    $("aiUsage").innerHTML = clRows + agRows + cxRows + credit + resets + note;
+    $("aiUsage").innerHTML = cxRows + credit + resets + clRows + agRows + note;
   }
 
   function renderHealth(f) {
@@ -1716,9 +1744,27 @@ header>div{min-width:0} header .btn{padding:8px}
     }).join("");
   }
 
+  const more = $("morePages"), pages = $("pageTabs");
+  const expandPages = (open) => {
+    pages.classList.toggle("expanded", open);
+    more.setAttribute("aria-expanded", String(open));
+    const selected = pages.querySelector("#morePages ~ button.on");
+    more.classList.toggle("on", !!selected && !open);
+    more.textContent = open ? "閉じる" : (selected?.dataset.short || selected?.textContent || "その他") + "⌄";
+  };
+  more.onclick = () => expandPages(!pages.classList.contains("expanded"));
+  pages.addEventListener("keydown", e => {
+    if (e.key === "Escape" && pages.classList.contains("expanded")) { expandPages(false); more.focus(); }
+  });
   const showPage = (p) => {
     document.querySelectorAll(".page").forEach((el) => { el.hidden = el.id !== "page-" + p; });
-    document.querySelectorAll("#pageTabs button").forEach((x) => x.classList.toggle("on", x.dataset.p === p));
+    pages.querySelectorAll("[data-p]").forEach(x => {
+      x.classList.toggle("on", x.dataset.p === p);
+      if (x.dataset.p === p) x.setAttribute("aria-current", "page");
+      else x.removeAttribute("aria-current");
+    });
+    expandPages(false);
+    if (more.classList.contains("on") && more.offsetWidth) more.focus({preventScroll:true});
     try { localStorage.setItem("obsPage", p); } catch (e) {}
     window.dispatchEvent(new Event("resize"));
     const nav = $("pageTabs"); if (nav && window.scrollY > 0 && nav.getBoundingClientRect().top <= 80) nav.scrollIntoView({ block: "start" });
@@ -1735,8 +1781,8 @@ header>div{min-width:0} header .btn{padding:8px}
     } catch (e) {}
   };
   checkUpdate();
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
-  document.querySelectorAll("#pageTabs button").forEach((b) => b.onclick = () => showPage(b.dataset.p));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { checkUpdate(); if (!window.__OBS_FEED__) load(); } });
+  pages.querySelectorAll("[data-p]").forEach((b) => b.onclick = () => showPage(b.dataset.p));
   try { const sp = localStorage.getItem("obsPage"); if (sp && document.getElementById("page-" + sp)) showPage(sp); } catch (e) {}
   document.querySelectorAll("#calMode button").forEach((b) => b.onclick = () => {
     calMode = b.dataset.m; document.querySelectorAll("#calMode button").forEach((x) => x.classList.toggle("on", x === b)); drawCalendar();
@@ -1768,7 +1814,7 @@ header>div{min-width:0} header .btn{padding:8px}
   $("refresh").onclick = load;
   window.addEventListener("resize", () => { if (feed) { drawChart(feed.equity_history || []); drawPnlChart(); renderFire(feed.fire_plan); } });
   if (window.__OBS_FEED__) { feed = window.__OBS_FEED__; dropFailedSaxoReads(feed); render(); } else {
-    try { const cached = JSON.parse(localStorage.getItem("obs.feedCache")); if (cached && cached.generated_at) { feed = cached; dropFailedSaxoReads(feed); render(); } } catch (_) {}
+    try { const cached = JSON.parse(localStorage.getItem("obs.feedCache")); if (cached?.lanes && cached.generated_at) { feed = cached; dropFailedSaxoReads(feed); render(); } } catch (_) {}
     load(); setInterval(load, 60000);
   }
 })();
