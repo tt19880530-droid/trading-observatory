@@ -414,7 +414,7 @@ header>div{min-width:0} header .btn{padding:8px}
     <details><summary>GMO 暗号資産トレンド</summary><p>BTC・ETH・XRP の現物を口座の30%まで保有（10/7に55%から縮小、証拠金をコピーへ回すため）（2026/9/26にLTC・BCHを外し主要3銘柄に集中）。4時間足で「14日前より高いか」「30日前より高いか」を30分ごとに判定し、両方+3%超なら保有開始、どちらか−3%未満なら売却、帯内は前回状態を維持（半枠なし）。レバレッジ上乗せは10/6に停止（効果が小さく、コピーと向きが逆になる場面があるため）。</p></details>
     <details><summary>急騰追随</summary><p>10/30から新規停止（SPIKE_FRACTION=0）。紙上観測のみ。</p></details>
     <details><summary>現物⇄レバレッジ 価格差</summary><p>GMOの現物とレバレッジの価格差を監視。成行側の新規建玉基準は30bp以上（0.30%）。安い方を買い、高い方を売り、差が縮んだら決済します。指値で待つ新規建玉（maker）は停止中です。</p></details>
-    <details><summary>GMOコピー（停止・最終方式K3）</summary><p>オーナー指示で停止。最終方式は上位10人と全員の純票の符号が逆なら全員を採用。比較表の全員・上位10人は基準モデルであり現在の運用状態ではありません。</p></details>
+    <details><summary>GMOコピー</summary><div id="copyRules"></div><p>売り目標は約定数量を示すものではありません。紙上比較の票には方向確認の待ち時間を含みません。</p></details>
     <details><summary>TQQQ・金の保有（11/3〜）</summary><p>11/3から固定票で保有。TQQQ目標は株予算上限106,000円の半分、最大53,000円（ナスダック100が200日線より上の間）。金予算は商品口座評価額の2倍。目標と実保有は別です。旧ETF口座のTQQQ・GLDMは9/28に清算済みで、今はCFD口座で同じ考え方の保有を再開しています。</p></details>
     <details><summary>旧Saxoコピー（OKX上位トレーダー・11/3で売買停止）</summary><p>OKX上位トレーダーの米国株・商品の建玉を5分ごとに集計。銘柄ごとに1人1票、買いを＋1・売りを−1として差し引き、純票数に応じて予算を配分します。分母は純票数の絶対値の合計と4の大きい方で、票が少ないと予算の一部だけを使います。SaxoのCFD（差金決済取引）で追随し、株と商品それぞれの市場時間に発注します。</p></details>
   </section>
@@ -755,7 +755,7 @@ header>div{min-width:0} header .btn{padding:8px}
       const el = $(id), l = f.lanes?.[key] || {}, st = laneState(l), old = l.stale || ageMin(l.updated_at || l.generated_at) > (key === "gmo_crypto_trend" ? 45 : 15);
       if (!el) continue;
       el.querySelector(".lane-freshness")?.remove();
-      el.insertAdjacentHTML("afterbegin", `<div class="lane-freshness note"><span class="pill ${st[0]}">${st[1]}</span> ${esc(l.stop_reason || "")} ${l.execute == null ? "" : l.execute ? "実弾設定" : "紙上設定"}<br>報告 ${jst(l.updated_at || l.generated_at)}${old ? "（古い報告）" : ""}${l.valuation_reason ? " ／ 評価元 " + (l.valuation_at ? jst(l.valuation_at) : "時刻不明") + "・" + esc(l.valuation_reason) : ""}</div>`);
+      el.insertAdjacentHTML("afterbegin", `<div class="lane-freshness note"><span class="pill ${st[0]}">${st[1]}</span> ${esc(l.stop_reason || "")} ${l.execute == null || l.status === "STOPPED" ? "" : l.execute ? "実弾設定" : "紙上設定"}<br>報告 ${jst(l.updated_at || l.generated_at)}${old ? "（古い報告）" : ""}${l.valuation_reason ? " ／ 評価元 " + (l.valuation_at ? jst(l.valuation_at) : "時刻不明") + "・" + esc(l.valuation_reason) : ""}</div>`);
     }
   }
   function stoppedBanner(n) {
@@ -1215,7 +1215,7 @@ header>div{min-width:0} header .btn{padding:8px}
       min_denom_4: "分母下限4", min_denom_16: "分母下限16", inverse: "逆方向", no_rebalance_band: "調整幅なし" };
     const hours = report.coverage?.hours;
     const rows = Object.entries(variants).map(([name, v]) => `<tr><td>${esc(names[name] || "比較案")}</td><td class="${cls(v.total_pnl_jpy)}">${signed(v.total_pnl_jpy)}</td><td>${v.trades == null ? "—" : esc(v.trades)}</td><td>${yen(v.max_drawdown_jpy)}</td><td>${Number.isFinite(hours) ? hours.toFixed(1) + "h" : "—"}</td></tr>`).join("");
-    return `<div id="copyVariants"><div class="note">ペーパーリプレイ比較（実売買の実績ではありません）。旧エンジン条件：全員の票・調整幅25%・倍率1。停止直前の方式（K3・調整幅50%・倍率1.5）と同じ条件の比較ではありません。</div>${rows ? `<table class="variants" aria-label="コピー戦略のペーパー比較"><thead><tr><th>比較案</th><th>損益</th><th>取引数</th><th>最大DD</th><th>データ時間</th></tr></thead><tbody>${rows}</tbody></table><div class="note">共通予算 ${yen(report.method?.budget_jpy)} ・ データ ${jst(report.coverage?.start)}〜${jst(report.coverage?.end)}</div>` : '<div class="empty">比較データはまだありません</div>'}</div>`;
+    return `<div id="copyVariants"><div class="note">ペーパーリプレイ比較（実売買の実績ではありません）。旧エンジン条件：全員の票・調整幅25%・倍率1。本番とは条件が異なります。</div>${rows ? `<table class="variants" aria-label="コピー戦略のペーパー比較"><thead><tr><th>比較案</th><th>損益</th><th>取引数</th><th>最大DD</th><th>データ時間</th></tr></thead><tbody>${rows}</tbody></table><div class="note">共通予算 ${yen(report.method?.budget_jpy)} ・ データ ${jst(report.coverage?.start)}〜${jst(report.coverage?.end)}</div>` : '<div class="empty">比較データはまだありません</div>'}</div>`;
   }
 
   function laneDelta(key) {
@@ -1307,33 +1307,47 @@ header>div{min-width:0} header .btn{padding:8px}
 
   function renderCopy(k) {
     const pnl = k.total_pnl_jpy;
-    $("laneCopy").innerHTML = `<div class="lane-head"><div class="t">GMOコピー（最終方式K3）</div><div class="v ${cls(pnl)}">${signed(pnl)}</div></div>
+    const report = copyReport(k);
+    $("copyRules").innerHTML = report;
+    $("laneCopy").innerHTML = `<div class="lane-head"><div class="t">GMOコピー</div><div class="v ${cls(pnl)}">${signed(pnl)}</div></div>
       <div class="kv"><div class="k">記録済み確定・費用控除後</div><div class="v">${signed(k.realized_net_jpy)}</div>
       <div class="k">含み損益</div><div class="v">${signed(k.unrealized_pnl_jpy)}</div>
       <div class="k">売買手数料／推定保有料</div><div class="v">${yen(k.trading_fee_jpy)} ／ ${yen(k.leverage_fee_est_jpy)}</div>
       <div class="k">利用可能枠</div><div class="v">${yen(k.budget_jpy)}</div></div>
       <div class="note">${esc(k.unreconciled_day || "日付不明")}の未照合 ${k.unreconciled_count ?? "不明"}件（全期間の建玉消失記録 ${k.gone_records_total ?? "不明"}件）。上の損益は記録済み分の合計で、完全な照合済み実績ではありません。残差を利益や費用に補完していません。</div>
       ${k.status === "STOPPED" ? `<div class="note">最終報告に残る旧上限 ${yen(k.last_cap_jpy)}（報告 ${jst(k.last_cap_at)}・計算時点未確認）。現在の発注可能額ではありません。</div>` : ""}
-      <div class="note">K3：上位10人と全員の純票の符号が逆なら全員を採用。最終報告の方式 ${esc(k.leader_filter?.mode || "不明")}。比較モデルと現在状態を分けて表示します。</div>
+      ${report}
       ${renderCopyVotes(k.votes_now)}
       ${renderVariants()}${renderTopn(feed?.copy_topn)}`;
   }
 
-  // Owner 2026-11-15: votes per method although the lane is stopped (paper view, recomputed every feed build).
+  function copyReport(k) {
+    const mode = k.leader_filter?.mode;
+    const source = mode === "top_10" ? "上位10人" : mode === "all" ? "全員" : mode || "選定不明";
+    const side = k.short_only_down === true ? "下落時の売りのみ" : k.short_only_down === false ? "方向制限なし" : "方向制限不明";
+    const wait = Number.isFinite(k.vote_confirm_hours) ? k.vote_confirm_hours + "時間確認" : "確認時間不明";
+    const half = Array.isArray(k.rebound_half) ? k.rebound_half.join("、") || "なし" : "不明";
+    const trend = {up:"上昇", down:"下落", flat:"横ばい"};
+    const votes = ["BTC","ETH","XRP","SOL","DOGE"].map(c => {
+      const n = k.votes?.[c];
+      return `<span style="white-space:nowrap">${c} ${Number.isFinite(n) ? (n > 0 ? "+" : "") + n : "—"}（${esc(trend[k.regime?.[c]] || "不明")}）</span>`;
+    });
+    return `<div class="note"><b>最終報告　${esc(source)}・${side}・${wait}</b><br>反発で売り目標半減　${esc(half)}<br>確認後の票（＋買い／−売り）と相場<br>${votes.join(" ")}</div>`;
+  }
+
   function renderCopyVotes(v) {
     if (!v || v.status !== "OK") return `<div class="note">票：${esc(v?.status === "COLLECTOR_STALE" ? "集計データが古いため表示できません" : "取得できません")}${v?.at ? "（" + esc(jst(v.at)) + "）" : ""}</div>`;
     const coins = ["BTC", "ETH", "XRP", "SOL", "DOGE"];
     const fmt = x => Number.isFinite(x) ? `<span class="${cls(x)}">${x > 0 ? "+" : ""}${x}</span>` : "—";
     const tr = { up: "上昇", down: "下落", flat: "横ばい" };
     const row = (name, m) => `<tr><td>${name}</td>${coins.map(c => `<td>${fmt(m?.[c])}</td>`).join("")}</tr>`;
-    return `<div style="margin-top:10px;font-weight:700;font-size:13px">今の票（停止中・計算のみ）</div>
+    return `<div style="margin-top:10px;font-weight:700;font-size:13px">紙上比較の票（方向確認前）</div>
       <div style="overflow-x:auto"><table class="variants" aria-label="GMOコピーの今の票"><thead><tr><th>方式</th>${coins.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>
-      ${row("全員", v.all)}${row("上位10人", v.top10)}${row("K3（停止前の方式）", v.k3)}${row("V1（K3＋上昇トレンドだけ買い）", v.v1)}
+      ${row("全員", v.all)}${row("上位10人", v.top10)}${row("K3（旧方式）", v.k3)}${row("V1（K3＋上昇トレンドだけ買い）", v.v1)}
       <tr><td class="muted">トレンド(14日・30日)</td>${coins.map(c => `<td class="muted">${esc(tr[v.trend?.[c]] || "不明")}</td>`).join("")}</tr></tbody></table></div>
-      <div class="note">${esc(jst(v.at))}時点。OKX上位トレーダー${v.traders}人の未決済建玉で、1人1票（買い＋1・売り−1）の差し引き。上位10人は${esc(jst(v.selection_cutoff) || "選定なし")}の選定。K3は上位10人と全員の向きが逆の銘柄だけ全員の票。V1はK3の買い票をトレンドが上昇の銘柄に限ったもの。売買はしていません（本番の1時間の向き確認待ちは省略）。</div>`;
+      <div class="note">${esc(jst(v.at))}時点。OKX上位トレーダー${v.traders}人の未決済建玉で、1人1票（買い＋1・売り−1）の差し引き。上位10人は${esc(jst(v.selection_cutoff) || "選定なし")}の選定。K3は上位10人と全員の向きが逆の銘柄だけ全員の票。V1はK3の買い票をトレンドが上昇の銘柄に限ったもの。この比較からは発注しません。</div>`;
   }
 
-  // Owner 2026-11-04: top-10 rule with a 1 h (live) / 2 h / 3 h vote-confirmation wait, paper; decision D18 (11/23).
   // Owner 2026-11-10: changes that went live on unproven (WATCH) evidence, with expectation, result so far and review date.
   function renderLiveChanges(rows) {
     const el = $("liveChanges");
@@ -1366,7 +1380,7 @@ header>div{min-width:0} header .btn{padding:8px}
         `<tr><td>${k === "1h" ? "1時間（比較基準）" : k === "1h_shock_top2" ? "1時間・急変時は上位2人だけ" : k.replace("h", "時間")}</td><td class="${cls(w[k].pnl_jpy)}">${signed(w[k].pnl_jpy)}</td><td>${signed(-w[k].max_dd_jpy)}</td><td class="${cls(w[k].since_switch_jpy)}">${signed(w[k].since_switch_jpy)}</td></tr>`).join("")}</tbody></table>`;
   }
 
-  // Owner 2026-11-04: all leaders (live) vs top-10 OKX leaders, paper, daily; switch decision D17 (11/09, 11/23).
+  // Owner 2026-11-04: all leaders vs top-10 OKX leaders, paper, daily; switch decision D17 (11/09, 11/23).
   function renderTopn(t) {
     const days = (t?.days || []).filter((d) => Number.isFinite(d.all) && Number.isFinite(d.top10));
     if (!days.length) return "";
@@ -1384,7 +1398,7 @@ header>div{min-width:0} header .btn{padding:8px}
       <div class="legend"><span><i style="background:var(--k-copy)"></i>全員（比較基準）</span><span><i style="background:var(--accent)"></i>上位10人</span></div>
       <div style="max-height:320px;overflow:auto;margin-top:6px"><table class="topn"><thead><tr><th>日</th><th>全員</th><th>上位10人</th><th>差</th><th>累計全員</th><th>累計上位</th></tr></thead><tbody>${rows}</tbody></table></div>
       ${renderWaits(t.confirm_waits)}
-      <div class="note">${days.length}日中、上位10人が勝った日 ${wins}日。費用0.02%込みの紙上計算（本番より小さい予算）で、日付はUTC（日本時間9:00区切り）、*は集計途中の日。GMOコピーは停止中。停止直前はK3（上位10人と全員の符号が逆なら全員を採用）。この表は比較用の全員／上位10人モデルです。11/23の判定で、切り替え後の期間に全員の方式のほうが良ければ元に戻す（判断D17）。待ち時間も同じ日に、2時間が1時間を切り替え後と全期間の両方で上回り、最大の下落が1.5倍以内なら変更（判断D18）。</div></details>`;
+      <div class="note">${days.length}日中、上位10人が勝った日 ${wins}日。費用0.02%込みの紙上計算（本番より小さい予算）で、日付はUTC（日本時間9:00区切り）、*は集計途中の日。全員と上位10人の紙上比較です。</div></details>`;
   }
 
   const number = (v) => Number.isFinite(v) ? v.toLocaleString("ja-JP", { maximumFractionDigits: 4 }) : "—";
