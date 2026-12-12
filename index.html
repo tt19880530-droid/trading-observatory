@@ -394,6 +394,7 @@ header>div{min-width:0} header .btn{padding:8px}
 
   <div class="page" id="page-tasks" hidden>
   <h2>依頼・進捗</h2>
+  <section class="card" id="aiDesk" hidden></section>
   <section class="card" id="tasksCard"><div class="empty">読み込み中</div></section>
   </div>
 
@@ -662,6 +663,32 @@ header>div{min-width:0} header .btn{padding:8px}
     svg.innerHTML = g;
   }
 
+  function renderAiDesk(d) {
+    const el = $("aiDesk");
+    el.hidden = !Array.isArray(d?.agents) || !d.agents.length;
+    if (el.hidden) { el.textContent = ""; return; }
+    const rows = d.agents.map(a => {
+      const quota = Number.isFinite(a.remaining) ? "残り " + a.remaining + "%" : "残り枠不明";
+      return `<div class="hrow"><div style="min-width:0;overflow-wrap:anywhere"><b>${esc(a.name)}</b>
+        <div class="sub">${esc(a.action)}</div><div class="muted sub" style="font-size:12px">${esc(a.detail)}</div></div>
+        <span class="pill ${a.remaining === 0 ? "warn" : ""}">${esc(quota)}</span></div>`;
+    }).join("");
+    const samples = {forward:"事前確定",pre:"過去",pre_dec:"うち12月"};
+    const effects = Object.entries(samples).map(([key,label]) => {
+      const part = (d.effects || []).filter(x => x.sample === key && Number.isFinite(x.delta));
+      if (!part.length) return "";
+      const values = ["fresh","pair","bundle"].map(k => {
+        const v = part.find(x => x.name === k)?.delta;
+        return Number.isFinite(v) ? (v > 0 ? "+" : "") + v.toFixed(2) : "—";
+      });
+      return `<div class="sub">${label} ${esc(part[0].days)}日　${values.join(" / ")}</div>`;
+    }).join("");
+    el.innerHTML = `<b>AIの分担　米国株の組み合わせ検証</b>
+      <div class="sub">${esc(d.status)} ・ ${d.forward ? "事前確定分" : "過去の試算"}</div>
+      ${effects ? `<div class="note">新規材料単独 / 2案 / 4案<br>現行比・費用後の日平均差（bp、模擬）</div>${effects}` : ""}
+      ${rows}<div class="note">研究専用 ・ ${jst(d.updated)} 更新<br>残り枠は取得できた期間の最小値。売買の担当は変更しません。</div>`;
+  }
+
   function renderTasks(tb) {
     const el = $("tasksCard");
     if (!tb || !tb.tasks) { el.innerHTML = '<div class="empty">一覧を取得できません(0件という意味ではありません)</div>'; return; }
@@ -824,6 +851,7 @@ header>div{min-width:0} header .btn{padding:8px}
     renderAi(f.ai_intuition, f.ai_intuition_codex);
     renderLlm(f.llm_agents);
     renderNikkeiDebate(f.llm_nikkei_debate);
+    renderAiDesk(f.ai_desk);
     renderTasks(f.tasks);
     renderFire(f.fire_plan);
   }
