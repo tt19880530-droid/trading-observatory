@@ -394,6 +394,7 @@ header>div{min-width:0} header .btn{padding:8px}
 
   <div class="page" id="page-tasks" hidden>
   <h2>依頼・進捗</h2>
+  <section class="card" id="strategyRace" hidden></section>
   <section class="card" id="aiDesk" hidden></section>
   <section class="card" id="tasksCard"><div class="empty">読み込み中</div></section>
   </div>
@@ -663,6 +664,33 @@ header>div{min-width:0} header .btn{padding:8px}
     svg.innerHTML = g;
   }
 
+  function renderStrategyRace(d) {
+    const el = $("strategyRace");
+    el.hidden = !Array.isArray(d?.lanes) || !d.lanes.length;
+    if (el.hidden) { el.textContent=""; return; }
+    const labels = {us:"米国株",eu:"欧州株",nikkei:"日経フェード",canary:"FXカナリア・PIN",wemof:"WEMOF単独",
+      base:"基準",old:"続報縮小なし",half_cut:"続報の縮小幅を半減",adaptive:"相場別の合成",aligned:"見出し方向一致",fresh:"新規に再配分",
+      equal:"均等",pair:"2案合成",bundle:"4案合成",win:"前日勝ち継続",loss:"前日負け反転",astra:"Astra単独",claude:"Claude単独",
+      gpt:"GPT単独",neon:"Neon独自の追加",solo_half:"単独票を半減",agreed_only:"両者一致のみ",clock120:"早期決済",
+      solo_clock:"単独票縮小と早期決済",nq_only:"NASDAQのみ",nq_half:"不一致を半減",nq_agree:"一致のみ",nq_blend:"指数2案合成",
+      pin_no_wave:"逆波なし",pin_delay:"1分待機",pin_unfiltered:"買い制限なし",pin_blend:"逆波と従来の合成",
+      trail:"追尾",split:"4pip半決済",full_at_four:"4pip全決済",all:"常時",up:"上昇時",down:"下落時",normal:"通常時"};
+    const models={codex:"Codex",neon:"Agy",claude:"Claude",webneon:"Web Neon",duet:"Duet"};
+    const label=k=>esc(labels[k] || (k.startsWith("ai_") ? (models[k.slice(3)]||k)+"案" : k));
+    const fmt=x=>Number.isFinite(x)?(x>0?"+":"")+x.toFixed(2):"—";
+    const ideas=(d.ideas||[]).map(p=>`<div class="sub">${p.models.map(m=>esc(models[m])).join("・ ")}<br>${label(p.left)} ${esc(p.pct)}% ＋ ${label(p.right)} ${100-p.pct}%（${label(p.when)}）</div>`).join("");
+    const groups=d.lanes.map(l=>{
+      const unit=["canary","wemof"].includes(l.lane)?"pip":"bp";
+      const scores=l.scores.map(s=>`<div class="hrow" style="flex-wrap:wrap"><div>${label(s.name)}<div class="muted sub">${s.n}日・差あり${s.active}日</div></div>
+        <div style="font-variant-numeric:tabular-nums">${fmt(s.net)} / ${fmt(s.delta)} / ${fmt(s.exbest)}</div></div>`).join("");
+      const status=l.pending?"切替予定 "+esc(l.effective):unit==="pip"?"模擬のみ":label(l.current);
+      return `<details style="padding:9px 0"><summary><b>${label(l.lane)}</b>　${l.days}日 ・ ${status}</summary>
+        <div class="note">${l.days?"前向き":"過去の試算"}・直近最大20日<br>費用後の日平均 / 基準との差 / 最良日除外差（${unit}）</div>${scores}</details>`;
+    }).join("");
+    el.innerHTML=`<b>戦略の比較</b><div class="note">日数は12/14以降の採点分。0日なら過去の試算を表示。各行をタップで詳細。</div>
+      ${groups}<b>米国株のAI提案</b>${ideas||"　未登録"}<div class="note">${d.errors?"一部の取得に失敗 ・ ":""}${jst(d.updated)} 更新 ・ すべて模擬損益</div>`;
+  }
+
   function renderAiDesk(d) {
     const el = $("aiDesk");
     el.hidden = !Array.isArray(d?.agents) || !d.agents.length;
@@ -685,7 +713,7 @@ header>div{min-width:0} header .btn{padding:8px}
     }).join("");
     el.innerHTML = `<b>AIの分担　米国株の組み合わせ検証</b>
       <div class="sub">${esc(d.status)} ・ ${d.forward ? "事前確定分" : "過去の試算"}</div>
-      ${effects ? `<div class="note">新規材料単独 / 2案 / 4案<br>現行比・費用後の日平均差（bp、模擬）</div>${effects}` : ""}
+      ${effects ? `<div class="note">新規材料単独 / 2案 / 4案<br>続報縮小前との日平均差（bp、費用後の模擬）</div>${effects}` : ""}
       ${rows}<div class="note">研究専用 ・ ${jst(d.updated)} 更新<br>残り枠は取得できた期間の最小値。売買の担当は変更しません。</div>`;
   }
 
@@ -851,6 +879,7 @@ header>div{min-width:0} header .btn{padding:8px}
     renderAi(f.ai_intuition, f.ai_intuition_codex);
     renderLlm(f.llm_agents);
     renderNikkeiDebate(f.llm_nikkei_debate);
+    renderStrategyRace(f.strategy_race);
     renderAiDesk(f.ai_desk);
     renderTasks(f.tasks);
     renderFire(f.fire_plan);
