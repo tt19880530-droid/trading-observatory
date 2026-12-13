@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trading Observatory</title>
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261213212300">
+<meta name="build" content="20261213213300">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
@@ -665,6 +665,41 @@ header>div{min-width:0} header .btn{padding:8px}
     svg.innerHTML = g;
   }
 
+  function effectDetails(d) {
+    if (!d?.rows) return "";
+    const metric=(v,u="")=>Number.isFinite(v)?v+u:"—";
+    const labels={us80:"米国・配分75→80%",us82:"米国・配分80→82%",headline:"米国・同見出し半減",
+      us_profit:"米国・利益消失で撤退",us_loss:"米国・逆行で撤退",eu_profit:"欧州・利益反転で撤退",
+      d06:"ユーロ円・初回3口目",eur:"月曜ユーロ円・追加",usd:"月曜ドル円・追加",d05_add:"D05・追加",d06_add:"D06・追加"};
+    const history=[["headline","12月・米国 同見出し半減"],["rally","11月・欧州 SPY上昇後の買い半減"]].map(([key,label])=>{
+      const v=d.history?.[key];
+      if(!Number.isFinite(v?.delta)||!Number.isFinite(v?.exbest)) return "";
+      const bp=x=>(x>0?"+":"")+x.toFixed(2)+"bp";
+      return `<div class="sub" style="margin:8px 0">${label} ・ ${v.days}日<br>差 ${bp(v.delta)} ／ 最大改善日除外 ${bp(v.exbest)}</div>`;
+    }).join("");
+    const changes=Object.entries(labels).map(([key,name])=>{
+      const r=d.rows[key], bp=["us_profit","us_loss","eu_profit"].includes(key);
+      const fmt=v=>!Number.isFinite(v)?"—":bp?(v>0?"+":"")+v.toFixed(1)+"bp":signed(v);
+      if(!r?.days) return `<div class="note">${name}　${r?.missing?"欠測 "+r.missing+"件":"比較データなし"}</div>`;
+      const pair=Number.isFinite(r.before)?`<br>変更前 ${fmt(r.before)} → 変更後 ${fmt(r.after)}`:"";
+      return `<div class="sub" style="margin:10px 0">${name} ・ ${r.days}日${pair}<br>差 <b class="${cls(r.total)}">${fmt(r.total)}</b> ／ 最大改善日除外 ${fmt(r.exbest)}${r.missing?" ・ 欠測 "+r.missing+"件":""}</div>`;
+    }).join("");
+    const timing=["us","eu"].map(k=>{
+      const t=d.timing?.[k], s=d.spread?.[k];
+      return `<div class="sub" style="margin:10px 0"><b>${k==="us"?"米国":"欧州"}株</b>　照合 ${metric(t?.matched,"件")} ・ 未照合 ${metric(t?.missing,"件")}<br>
+        約定まで 中央 ${metric(t?.median_fill_s,"秒")} ／ 最長 ${metric(t?.max_fill_s,"秒")}<br>
+        記録まで最長のケース<br>約定 ${metric(t?.fill_s,"秒")} ＋ 記録待ち ${metric(t?.post_fill_s,"秒")}<br>
+        基準価格との差（${metric(s?.n,"件")}）<br>新規 ${metric(s?.entry_drag,"bp")} ／ 決済 ${metric(s?.exit_drag,"bp")}</div>`;
+    }).join("");
+    const costs=["open","close"].map(k=>{const t=d.fx?.[k];return `<div class="sub">FX${k==="open"?"新規":"決済"} ${metric(t?.n,"件")} ・ 気配との差 ${metric(t?.slip_pips,"pips")}</div>`}).join("");
+    return `<details style="margin-top:12px"><summary><b>変更前後の損益差</b></summary>
+      ${history?`<div class="note">導入前の検証（2026/12/11まで）・仮想元本は米国3,000ドル、欧州3,000ユーロ。1bp＝0.01%。</div>${history}`:""}
+      <div class="note">直近30日分の決済に基づく試算。増額・半減は同一価格で数量を変えた場合、追加分は追加なしとの比較。撤退は予定時刻との差を日ごとに平均して合計。項目間の重複あり。</div>
+      ${changes}<div class="note">株 ${jst(d.stock_at)} ・ FX ${jst(d.fx_at)}</div></details>
+      <details style="margin:12px 0"><summary><b>約定時間と価格差</b></summary>${timing}${costs}
+      <div class="note">注文意図の記録から最終約定まで。株は予定時刻の参考価格比、FXは発注時の売買気配比。プラスは不利。<br>約定照合 ${jst(d.clock_at)}</div></details>`;
+  }
+
   function renderOperations(f) {
     const el = $("opsSummary"), ops = f.operations || {}, rules = ops.rules || {};
     const rows = [["saxo_us_ai_news","米国AI株"],["saxo_eu_stock_ai_news","欧州AI株"],
@@ -681,7 +716,7 @@ header>div{min-width:0} header .btn{padding:8px}
           <div class="sub">${esc(rules[id]?.join(" ・ ") || "設定未取得")}</div>
           <div class="note">含み ${signed(n.unrealized_pnl_jpy)}　${n.updated_at?jst(n.updated_at)+" 更新":"更新時刻不明"}</div></details>`;
       }).join("") + `<div class="note">決済分の累計（日経は推定）。含みは別記、未取得は「—」。</div>` +
-      (ops.backup ? `<div class="sub">外部バックアップ　<b class="${ops.backup.status==="成功"?"pos":"neg"}">${esc(ops.backup.status)}</b>　${ops.backup.at?jst(ops.backup.at):""}</div>` : "");
+      effectDetails(f.effects) + (ops.backup ? `<div class="sub">外部バックアップ　<b class="${ops.backup.status==="成功"?"pos":"neg"}">${esc(ops.backup.status)}</b>　${ops.backup.at?jst(ops.backup.at):""}</div>` : "");
   }
 
   function renderStrategyRace(d) {
