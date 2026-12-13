@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trading Observatory</title>
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261212151200">
+<meta name="build" content="20261213212300">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
@@ -258,6 +258,7 @@ header>div{min-width:0} header .btn{padding:8px}
   <section class="card" id="effCard"></section>
 
   <h2>口座・戦略の状況</h2>
+  <section class="card" id="opsSummary" hidden></section>
   <div class="grid two">
     <section class="card" id="laneCrypto"></section>
     <section class="card" id="laneSaxo"></section>
@@ -664,6 +665,25 @@ header>div{min-width:0} header .btn{padding:8px}
     svg.innerHTML = g;
   }
 
+  function renderOperations(f) {
+    const el = $("opsSummary"), ops = f.operations || {}, rules = ops.rules || {};
+    const rows = [["saxo_us_ai_news","米国AI株"],["saxo_eu_stock_ai_news","欧州AI株"],
+      ["saxo_fx_canary","FXカナリア"],["saxo_nikkei_fade","日経フェード"]];
+    el.hidden = false;
+    el.innerHTML = `<b>戦略別の累計損益</b>
+      <div class="note">タップで設定を確認。発動の有無は当日の条件で決まります。</div>` +
+      rows.map(([id,title])=>{
+        const n=f.lanes?.[id] || {}, tracked=Array.isArray(n.open_legs);
+        const state=n.stale?"更新遅れ":tracked?(n.open_legs.length?"保有・照合中 "+n.open_legs.length+"件":""):(n.held || n.units_held)?"保有中":"";
+        const raw = id==="saxo_nikkei_fade"?n.live_cum_pnl_jpy:n.realized_pnl_jpy;
+        const value=Number.isFinite(raw) && (id!=="saxo_fx_canary" || n.updated_at)?raw:null;
+        return `<details style="padding:10px 0"><summary>${title}　<span class="${cls(value)}">${signed(value)}</span> <small>${state}</small></summary>
+          <div class="sub">${esc(rules[id]?.join(" ・ ") || "設定未取得")}</div>
+          <div class="note">含み ${signed(n.unrealized_pnl_jpy)}　${n.updated_at?jst(n.updated_at)+" 更新":"更新時刻不明"}</div></details>`;
+      }).join("") + `<div class="note">決済分の累計（日経は推定）。含みは別記、未取得は「—」。</div>` +
+      (ops.backup ? `<div class="sub">外部バックアップ　<b class="${ops.backup.status==="成功"?"pos":"neg"}">${esc(ops.backup.status)}</b>　${ops.backup.at?jst(ops.backup.at):""}</div>` : "");
+  }
+
   function renderStrategyRace(d) {
     const el = $("strategyRace");
     el.hidden = !Array.isArray(d?.lanes) || !d.lanes.length;
@@ -687,8 +707,18 @@ header>div{min-width:0} header .btn{padding:8px}
       return `<details style="padding:9px 0"><summary><b>${label(l.lane)}</b>　${l.days}日 ・ ${status}</summary>
         <div class="note">${l.days?"前向き":"過去の試算"}・直近最大20日<br>費用後の日平均 / 基準との差 / 最良日除外差（${unit}）</div>${scores}</details>`;
     }).join("");
+    const a=d.trials?.aud_ny_paper, g=d.trials?.fix_exit;
+    const trials = [[a?.euro_pairs,a?.euro_minus_equal_notional_aud_pips,"火曜・ユーロ円 − 豪ドル円（同じ円元本）",a?.missing],
+      [g?.changed,g?.delta_pips,"五十日・10:20まで保有した場合の差",g?.missing]]
+      .filter(([n])=>Number.isFinite(n)).map(([n,v,text,missing])=>
+        `<div class="sub">${text}<br>${n?n+"件　"+fmt(v)+" pips":"対象なし"} ・ 欠測 ${missing??"—"}</div>`).join("");
+    const w=d.world;
+    const dates=w ? (w.first_group_end===w.last ? esc(w.last) : esc(w.first_group_end)+"〜"+esc(w.last)) : "";
+    const world=w ? `<div style="padding:10px 0"><b>世界の個別株</b>　対象 ${esc(w.names)}銘柄
+      <div class="sub">${w.failed?"一部未取得・候補数は暫定<br>":""}日中　候補 ${esc(w.watch)} / 採点 ${esc(w.scored)}銘柄<br>5営業日　候補 ${esc(w.holding_watch)} / 採点 ${esc(w.holding_names)}銘柄</div>
+      <div class="note">比較グループの最終日 ${dates} ・ 研究用</div></div>` : "";
     el.innerHTML=`<b>戦略の比較</b><div class="note">日数は12/14以降の採点分。0日なら過去の試算を表示。各行をタップで詳細。</div>
-      ${groups}<b>米国株のAI提案</b>${ideas||"　未登録"}<div class="note">${d.errors?"一部の取得に失敗 ・ ":""}${jst(d.updated)} 更新 ・ すべて模擬損益</div>`;
+      ${groups}${trials}${world}<b>米国株のAI提案</b>${ideas||"　未登録"}<div class="note">${d.errors?"一部の取得に失敗 ・ ":""}${jst(d.updated)} 更新 ・ すべて模擬損益</div>`;
   }
 
   function renderAiDesk(d) {
@@ -772,11 +802,12 @@ header>div{min-width:0} header .btn{padding:8px}
       <div class="note">次の予定：${nxt}</div>
       <div class="note">${esc(e.fomc_note || "")}</div>`;
   }
-  function renderJPS(n) {
+  function renderJPS(n, rules) {
     const by = Object.entries(n.by_lane || {}).map(([k, v]) => `<div class="k">${esc(k)}</div><div class="v ${cls(v)}">${signed(v)}</div>`).join("");
     const rec = (n.recent || []).slice().reverse().map(c => `${jst(c.t)} ${esc(c.lane)} ${esc(c.code)} ${signed(c.pnl_jpy)}${c.source === "estimate" ? "（見込み）" : ""}`).join("<br>");
-    $("laneJPS").innerHTML = `<div class="lane-head"><div class="t">Saxo日本株（半導体ポケット・カナリア・リード）</div><div class="v ${cls(n.lane_pnl_jpy)}">${signed(n.lane_pnl_jpy)}</div></div>
-      <div class="kv">${by}<div class="k">決済</div><div class="v">${n.closes ?? "—"}件（Saxo確定、見込み${n.estimated_closes ?? 0}件）</div>
+    $("laneJPS").innerHTML = `<div class="lane-head"><div class="t">Saxo日本株</div><div class="v ${cls(n.lane_pnl_jpy)}">${signed(n.lane_pnl_jpy)}</div></div>
+      <div class="sub">住友鉱山 5713 ・ ${esc(rules?.[0] || "設定未取得")} ・ ${esc(n.miners || "状態未確認")}</div>
+      <div class="kv">${by}<div class="k">決済</div><div class="v">${n.closes ?? "—"}件（うち見込み${n.estimated_closes ?? 0}件）</div>
       <div class="k">含み損益</div><div class="v">${signed(n.unrealized_pnl_jpy)}</div></div>
       <div class="note">${rec}</div>`;
   }
@@ -858,7 +889,8 @@ header>div{min-width:0} header .btn{padding:8px}
     renderIndex(f.lanes.saxo_index_canary || {});
     renderDisc(f.lanes.owner_discretionary || {}, [f.lanes.saxo_usdjpy_breakout, f.lanes.saxo_eurjpy_breakout].flatMap((b) => (b && b.owner_addons) || []));
     render200A(f.lanes.saxo_jp_200a_fade || {});
-    renderJPS(f.lanes.saxo_jp_stocks || {});
+    renderOperations(f);
+    renderJPS(f.lanes.saxo_jp_stocks || {}, f.operations?.rules?.saxo_jp_miners);
     renderEventLanes(f.event_lanes);
     renderBreakout(f.lanes.saxo_usdjpy_breakout || {});
     renderBreakout(f.lanes.saxo_eurjpy_breakout || {}, "laneBreakoutEur");
