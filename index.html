@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trading Observatory</title>
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261216235400">
+<meta name="build" content="20261217002000">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
@@ -933,7 +933,7 @@ header>div{min-width:0} header .btn{padding:8px}
     const by = Object.entries(n.by_lane || {}).map(([k, v]) => `<div class="k">${esc(k)}</div><div class="v ${cls(v)}">${signed(v)}</div>`).join("");
     const rec = (n.recent || []).slice().reverse().map(c => `${jst(c.t)} ${esc(c.lane)} ${esc(c.code)} ${signed(c.pnl_jpy)}${c.source === "estimate" ? "（見込み）" : ""}`).join("<br>");
     $("laneJPS").innerHTML = `<div class="lane-head"><div class="t">Saxo日本株</div><div class="v ${cls(n.lane_pnl_jpy)}">${signed(n.lane_pnl_jpy)}</div></div>
-      <div class="sub">住友鉱山 5713 ・ ${esc(rules?.[0] || "設定未取得")} ・ ${esc(n.miners || "状態未確認")}</div>
+      <div class="sub">住友鉱山 5713 ・ ${esc(rules?.join(" ・ ") || "設定未取得")} ・ ${esc(n.miners || "状態未確認")}</div>
       <div class="kv">${by}<div class="k">決済</div><div class="v">${n.closes ?? "—"}件（うち見込み${n.estimated_closes ?? 0}件）</div>
       <div class="k">含み損益</div><div class="v">${signed(n.unrealized_pnl_jpy)}</div></div>
       <div class="note">${rec}</div>`;
