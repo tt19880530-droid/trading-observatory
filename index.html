@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trading Observatory</title>
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261213213300">
+<meta name="build" content="20261216235400">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
@@ -176,6 +176,28 @@ header>div{min-width:0} header .btn{padding:8px}
 .copy-votes th:nth-child(2){width:9%}
 .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .saxo-vote-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#aiSelection{overflow-wrap:anywhere}
+#aiSelection .selBadge{display:inline-block;font-size:11px;padding:3px 9px;border-radius:20px;background:#123535;color:var(--accent)}
+#aiSelection .sim{background:#302648;color:#c4b5fd}
+#aiSelection .selHero{border-top:3px solid var(--accent)}
+#aiSelection .selPaper{border-top:3px solid var(--c2)}
+#aiSelection .selRow{display:flex;flex:1;align-items:center;justify-content:space-between;gap:6px;min-width:0;font-size:14px}
+#aiSelection .selRow>span:last-child{text-align:right;flex-shrink:0}
+#aiSelection .selCash{font-variant-numeric:tabular-nums;white-space:nowrap}
+#aiSelection .selTotal{font-size:31px;line-height:1.4;letter-spacing:-.6px}
+#aiSelection small{display:block;color:var(--muted);font-size:11px;font-weight:400;margin-top:3px}
+#aiSelection details{border-top:1px solid var(--line);margin-top:8px;padding-top:5px}
+#aiSelection summary,#aiArchive>summary{cursor:pointer;display:flex;gap:8px;align-items:center;min-height:46px;list-style:none}
+#aiSelection summary::-webkit-details-marker,#aiArchive>summary::-webkit-details-marker{display:none}
+#aiSelection summary:after,#aiArchive>summary:after{content:"＋";color:var(--muted)}
+#aiSelection details[open]>summary:after,#aiArchive[open]>summary:after{content:"−"}
+#aiSelection .selBody{padding:10px;background:var(--panel2);border-radius:10px;font-size:13px;line-height:1.65}
+#aiSelection .selBody p{margin:8px 0}
+#aiSelection .tabs{display:flex;margin-bottom:8px}
+#aiSelection .tabs button{flex:1;min-height:40px;padding:4px}
+#aiSelection h3{font-size:15px;color:#c4b5fd;margin:22px 0 4px}
+#aiArchive{margin:24px 0}
+#aiArchive>summary{justify-content:space-between;font-size:14px;font-weight:700}
 </style>
 </head>
 <body>
@@ -205,7 +227,7 @@ header>div{min-width:0} header .btn{padding:8px}
     <button data-p="ops">運用</button>
     <button id="morePages" aria-expanded="false">その他⌄</button>
     <button data-p="research">研究</button><button data-p="tasks" data-short="進捗">依頼・進捗</button>
-    <button data-p="ai" data-short="AI">AI直感</button><button data-p="weights" data-short="重み">票の重み</button>
+    <button data-p="ai" data-short="AI選定">AI選定</button><button data-p="weights" data-short="重み">票の重み</button>
     <button data-p="household">家計</button><button data-p="tax">税金</button><button data-p="fp">FP</button>
   </nav>
 
@@ -312,6 +334,8 @@ header>div{min-width:0} header .btn{padding:8px}
   </div>
 
   <div class="page" id="page-ai" hidden>
+  <div id="aiSelection"></div>
+  <details id="aiArchive"><summary class="card">以前の表示 ・ AIの議論と直感枠</summary>
   <h2>AIの議論テスト（TradingAgents型・紙上）</h2>
   <section class="card" id="llmHead"><div class="empty">読み込み中</div></section>
   <h2>日経</h2>
@@ -335,6 +359,7 @@ header>div{min-width:0} header .btn{padding:8px}
   <section class="card" id="aiLearn"></section>
   <h2>決済済みの取引</h2>
   <section class="card" id="aiTrades"></section>
+  </details>
   </div>
 
   <div class="page" id="page-fp" hidden>
@@ -611,6 +636,73 @@ header>div{min-width:0} header .btn{padding:8px}
         </div></details>`;
     }).join("") + `<div class="note">前向き採点 ${esc(data.scored_days)}日。売買日の方向的中率　${rates.join(" ／ ")}。</div>`;
   }
+  function renderSelection(d) {
+    const root=$("aiSelection");
+    if (!d) { root.innerHTML='<div class="card">AI選定の新しいデータを待っています</div>'; return; }
+    const markets={US:"米国",EU:"欧州",JP:"日本"}, live=d.live||[], paper=d.paper||[];
+    const cash=v=>`<b class="selCash ${cls(v)}">${signed(v)}</b>`;
+    const stamp=t=>t ? esc(jst(t))+" JST" : "未取得";
+    const side=s=>s==="LONG"?"買い":s==="SHORT"?"売り":"";
+    const span=(a,b)=>!a?"未集計":esc(a===b?a:a+" 〜 "+b);
+    const sum=(arr,key)=>arr.length && arr.every(x=>Number.isFinite(x[key]))?arr.reduce((a,x)=>a+x[key],0):null;
+    const held=live.flatMap(m=>m.held), broker=sum(held,"broker"), est=sum(held,"estimate");
+    const opened=new Set(Array.from(root.querySelectorAll("details[open]"),x=>x.dataset.key));
+    const detail=(k,title,body)=>`<details data-key="${esc(k)}" ${opened.has(k)?"open":""}><summary>${title}</summary><div class="selBody">${body}</div></details>`;
+    const matches=(m,x)=>paper.filter(r=>r.market===m && r.day===x.day && r.picks.some(p=>p.ticker===x.ticker&&p.side===x.side));
+    const holding=(m,x)=>{
+      const rows=matches(m,x), why=rows.filter(r=>r.group!=="統合比較"&&r.model!=="Claude＋GPT").map(r=>{
+        const p=r.picks.find(p=>p.ticker===x.ticker&&p.side===x.side);
+        return `<p><b>${esc(r.group)} ・ ${esc(r.model)}</b><br>${esc(p.reason||"理由の記録なし")}</p>`;
+      }).join("");
+      const tag=({raise:"上方修正後の反落",cut:"RH型・見通し引下げ",sec_rank:"SEC順位売り",neon:"Web Neon"})[x.tag] || (m==="US"?"米国AI株":"欧州AI株");
+      const reason=x.tag==="raise"&&x.move!=null?`寄りから15分で${esc(x.move)}%。下落幅が条件を満たしたため反落売り。`:"";
+      return detail(m+x.day+x.ticker,`<span class="selRow"><span><b>${esc(x.ticker)}</b>　${side(x.side)} ${esc(x.qty)}株<small>${tag} ・ ${m==="US"?"$":"€"}${esc(x.entry??"—")}</small></span><span>${cash(est!=null?x.estimate:x.broker)}<small>理由を表示</small></span></span>`,
+        `${reason}<div>口座評価 ${cash(x.broker)}${x.estimate!=null?" ・ 参考 "+cash(x.estimate)+"  "+stamp(x.asof):""}</div>${why?"同じ方向を選んだAI（採用元とは限りません）"+why:reason?"":"選定理由の記録なし"}`);
+    };
+    const settled=live.map(m=>detail("closed"+m.market,`<span class="selRow"><span>${markets[m.market]}株　${m.count}件<small>${m.wins}勝 ・ ${m.count?Math.round(100*m.wins/m.count)+"%":"—"}</small></span>${cash(m.total)}</span>`,
+      "台帳記録 "+span(m.start?.slice(0,10),m.end?.slice(0,10))+"<br>直近の確定分"+m.recent.map(c=>`<div class="selRow"><span>${esc(jst(c.t))}　${esc(c.ticker)} ${side(c.side)}</span>${cash(c.pnl_jpy)}</div>`).join(""))).join("");
+    const ref=est!=null, at=ref?held.map(x=>x.asof).sort()[0]:d.watch;
+    const stale=ageMin(at)>10;
+    const unresolved=live.some(m=>m.pending.length)||live.length!==2||!d.watch;
+    root.innerHTML=`<h2>AI選定　<span class="selBadge">実取引</span></h2>
+      ${d.errors?.length?`<p class="warn">未取得 ・ ${esc(d.errors.join(" / "))}</p>`:""}
+      <section class="card selHero"><div class="selRow"><b>米欧株の含み損益 ・ ${held.length}銘柄</b><small>${ref?"公開価格で概算":"Saxo評価"}</small></div>
+      <div class="selTotal">${held.length?cash(ref?est:broker):unresolved?"照合中":"保有なし"}</div>
+      <div class="note">${stale?"前回記録 ・ ":""}${stamp(at)}${ref?" ・ Yahoo最終値 × 発注時為替、費用前":held.length?" ・ 最大約15分遅延":""}</div>
+      ${ref?`<div class="note">Saxo評価 ${cash(broker)} ・ 約15分遅延あり（取得 ${stamp(d.watch)}）</div>`:""}
+      ${live.map(m=>m.held.map(x=>holding(m.market,x)).join("")+(m.pending.length?`<p>注文状態確認中 ・ ${esc(m.pending.join(" / "))}</p>`:"")+(m.settling.length?`<p class="note">${markets[m.market]}株 ・ 損益照合待ち　${esc(m.settling.join(" / "))}</p>`:"")).join("")}</section>
+      <h2>これまでの確定損益</h2><section class="card"><div class="selRow"><b>米欧株 合計</b>${cash(live.length===2?sum(live,"total"):null)}</div>${settled}<div class="note">Saxoの確定台帳ベース。含み損益・照合待ちは除外。市場をタップで直近の内訳。</div></section>
+      <h2>AI別ランキング　<span class="selBadge sim">ペーパー</span></h2>
+      <section class="card selPaper"><div id="selBoard"></div></section>`;
+    let market=store.get("obs.selMarket","US"), mode=store.get("obs.selMode","now");
+    function board() {
+      const box=$("selBoard");
+      const options=(obj,value,key)=>`<div class="tabs">${Object.entries(obj).map(([k,v])=>`<button type="button" data-${key}="${k}" aria-pressed="${k===value}" class="${k===value?"on":""}">${v}</button>`).join("")}</div>`;
+      const rows=paper.filter(r=>r.market===market), day=rows.map(r=>r.day).sort().pop();
+      const value=r=>mode==="now"?(r.day===day?r.latest??r.estimate:null):mode==="avg"?(r.days?r.total/r.days:null):r.total;
+      box.innerHTML=options(markets,market,"market")+options({now:"最新",avg:"日平均",all:"累計"},mode,"mode")+
+        `<p class="note">${esc(day||"未取得")} ・ 毎日100万円換算の模擬損益。実取引との合算不可。条件別に順位を表示。日平均・累計は採点済みの日のみ。</p>`+
+        (rows.some(r=>r.estimate!=null)&&mode==="now"?"<p class='note'>途中は米国寄りから公開最新値、往復20bp控除・最低4枠。確定後に置き換えます。</p>":"")+
+        [...new Set(rows.map(r=>r.group))].map(group=>{
+          const list=rows.filter(r=>r.group===group).sort((a,b)=>(value(b)??-Infinity)-(value(a)??-Infinity));
+          return `<h3>${esc(group)}</h3><div class="note">${esc(list[0].note)}</div>`+list.map(r=>{
+            const n=value(r), rank=n==null?"–":1+list.filter(o=>value(o)!=null&&value(o)>n).length;
+            const status=r.status==="missing"?"欠測":r.status==="abstain"?"見送り":r.latest!=null?"採点済":r.estimate!=null?"途中":"未採点";
+            const tick=r.picks.map(p=>p.ticker+(p.side==="LONG"?"買":"売")).join("　");
+            return detail(market+group+r.model,`<span class="selRow"><span><b>${rank}　${esc(r.model)}</b><small>${esc(tick||status)}</small></span><span>${cash(n)}<small>${mode==="now"?(r.day===day?status:"別日"):`${r.days}日中${r.wins}勝`}</small></span></span>`,
+              `累計 ${cash(r.total)} ・ ${r.days}日中${r.wins}勝<br>${span(r.start,r.end)}<p>${esc(r.day)} ・ ${status} ${r.asof?stamp(r.asof):""}</p>`+
+              r.picks.map(p=>`<p><b>${esc(p.ticker)}　${side(p.side)}</b><br>${esc(p.reason||"理由の記録なし")}</p>`).join(""));
+          }).join("");
+        }).join("");
+      box.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+        if(b.dataset.market) store.set("obs.selMarket",market=b.dataset.market);
+        if(b.dataset.mode) store.set("obs.selMode",mode=b.dataset.mode);
+        board();
+      });
+    }
+    board();
+  }
+
   function renderAi(a, c) {
     const head = $("aiHead"), live = $("aiLive"), tr = $("aiTrades"), svg = $("aiChart");
     const has = (x) => x && x.summary;
@@ -943,6 +1035,7 @@ header>div{min-width:0} header .btn{padding:8px}
     renderAiUsage(f.ai_usage);
     renderHousehold(f.household);
     renderWeights(f.copy_ranking);
+    try { renderSelection(f.ai_selection); } catch { $("aiSelection").textContent="AI選定を表示できません"; }
     renderAi(f.ai_intuition, f.ai_intuition_codex);
     renderLlm(f.llm_agents);
     renderNikkeiDebate(f.llm_nikkei_debate);
@@ -1924,7 +2017,7 @@ header>div{min-width:0} header .btn{padding:8px}
   checkUpdate();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { checkUpdate(); if (!window.__OBS_FEED__) load(); } });
   pages.querySelectorAll("[data-p]").forEach((b) => b.onclick = () => showPage(b.dataset.p));
-  try { const sp = localStorage.getItem("obsPage"); if (sp && document.getElementById("page-" + sp)) showPage(sp); } catch (e) {}
+  try { const sp = location.hash==="#ai" ? "ai" : localStorage.getItem("obsPage"); if (sp && document.getElementById("page-" + sp)) showPage(sp); } catch (e) {}
   document.querySelectorAll("#calMode button").forEach((b) => b.onclick = () => {
     calMode = b.dataset.m; document.querySelectorAll("#calMode button").forEach((x) => x.classList.toggle("on", x === b)); drawCalendar();
   });
