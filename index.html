@@ -778,6 +778,11 @@ header>div{min-width:0} header .btn{padding:8px}
       const pair=Number.isFinite(r.before)?`<br>変更前 ${fmt(r.before)} → 変更後 ${fmt(r.after)}`:"";
       return `<div class="sub" style="margin:10px 0">${name} ・ ${r.days}日${pair}<br>差 <b class="${cls(r.total)}">${fmt(r.total)}</b> ／ 最大改善日除外 ${fmt(r.exbest)}${r.missing?" ・ 欠測 "+r.missing+"件":""}</div>`;
     }).join("");
+    const q=d.intent_ticks;
+    const recent=q?.fills>0?`<div class="sub" style="margin:10px 0"><b>米国株・発注直前の公開価格との差</b><br>
+      直近30日内の${metric(q.days,"取引日")}・${metric(q.fills,"約定")}${q.invalid?"（別途照合不可 "+metric(q.invalid,"件")+"）":""}<br>
+      ${[3,6,10].map(n=>`${n}秒以内　${metric(q["n"+n],"件")} ／ 平均 ${metric(q["drag"+n],"bp")}`).join("<br>")}
+      <div class="note">注文意図の記録前に届いた最終取引価格と比較。プラスは不利。各行は短い時間の件数を含みます。売買気配や手数料は含みません。</div></div>`:"";
     const timing=["us","eu"].map(k=>{
       const t=d.timing?.[k], s=d.spread?.[k];
       return `<div class="sub" style="margin:10px 0"><b>${k==="us"?"米国":"欧州"}株</b>　照合 ${metric(t?.matched,"件")} ・ 未照合 ${metric(t?.missing,"件")}<br>
@@ -791,7 +796,7 @@ header>div{min-width:0} header .btn{padding:8px}
       <div class="note">直近30日分の決済に基づく試算。増額・半減は同一価格で数量を変えた場合、追加分は追加なしとの比較。撤退は予定時刻との差を日ごとに平均して合計。項目間の重複あり。</div>
       ${changes}<div class="note">米国の同じ見出しによる見送りは、米東部9:35から引け5分前までの公開価格と想定費用で試算。見送り銘柄の日別平均を合計し、回避できた損失をプラス、逃した利益をマイナスで表示。早期決済や実際の配分は含みません。</div>
       <div class="note">株 ${jst(d.stock_at)} ・ FX ${jst(d.fx_at)}</div></details>
-      <details style="margin:12px 0"><summary><b>約定時間と価格差</b></summary>${timing}${costs}
+      <details style="margin:12px 0"><summary><b>約定時間と価格差</b></summary>${timing}${recent}${costs}
       <div class="note">注文意図の記録から最終約定まで。株は予定時刻の参考価格比、FXは発注時の売買気配比。プラスは不利。<br>約定照合 ${jst(d.clock_at)}</div></details>`;
   }
 
