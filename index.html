@@ -1510,13 +1510,16 @@ header>div{min-width:0} header .btn{padding:8px}
     const b = k.bounce;
     const buy = !b ? "" : b.eligible == null ? "<br>清算後の反発買い　判定不能" :
       `<br><b>清算後の反発買い　${b.eligible ? "成績条件クリア" : "模擬検証中"}</b>${b.covered ? "" : "（清算データ不足）"}<br>直近30日の模擬損益　${Number.isFinite(b.net_jpy) ? Math.round(b.net_jpy).toLocaleString("ja-JP")+"円" : "不明"}（${Number.isFinite(b.days) ? b.days : "不明"}日分）`;
+    const deferred = [[k.discount_deferred, "初回売りを延期（現物より割安）"], [k.funding_deferred, "売りを延期（資金調達率がマイナス）"]]
+      .filter(([coins]) => Array.isArray(coins) && coins.length)
+      .map(([coins, why]) => `<br>${why}　${esc(coins.join("、"))}`).join("");
     const half = Array.isArray(k.rebound_half) ? k.rebound_half.join("、") || "なし" : "不明";
     const trend = {up:"上昇", down:"下落", flat:"横ばい"};
     const votes = ["BTC","ETH","XRP","SOL","DOGE"].map(c => {
       const n = k.votes?.[c];
       return `<span style="white-space:nowrap">${c} ${Number.isFinite(n) ? (n > 0 ? "+" : "") + n : "—"}（${esc(trend[k.regime?.[c]] || "不明")}）</span>`;
     });
-    return `<div class="note"><b>コピー　${esc(source)}・${side}・${wait}</b><br>反発で売り目標半減　${esc(half)}${buy}<br>確認後の票（＋買い／−売り）と相場<br>${votes.join(" ")}</div>`;
+    return `<div class="note"><b>コピー　${esc(source)}・${side}・${wait}</b><br>反発で売り目標半減　${esc(half)}${deferred}${buy}<br>確認後の票（＋買い／−売り）と相場<br>${votes.join(" ")}</div>`;
   }
 
   function renderCopyVotes(v) {
