@@ -135,7 +135,7 @@ input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--lin
 .cal .c.sel{border-color:var(--accent)}.cal .c.today .n{color:var(--accent);font-weight:700}
 .cal-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .cal-sum>div{background:var(--panel2);border-radius:12px;padding:8px 10px;min-width:0}
-.cal-sum .k{color:var(--muted);font-size:11px}.cal-sum .v{font-family:var(--mono);font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}
+.cal-sum .k{color:var(--muted);font-size:11px}.cal-sum .v{overflow-wrap:anywhere;font-family:var(--mono);font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}
 .grid>*{min-width:0}
 .tabs{max-width:100%;flex-wrap:wrap}
 .tabs button{min-height:36px}
@@ -253,7 +253,7 @@ header>div{min-width:0} header .btn{padding:8px}
     <div class="cal-sum" id="calSum"></div>
     <div class="cal" id="calGrid"></div>
     <div id="calDetail" class="kv"></div>
-    <div class="note">日本時間の各日最終評価と前日最終評価の差から、確認済み純入出金を調整。初日は記録開始時刻からの部分日です。全体・各内訳とも全保存履歴の共通時刻で算出。GMO未配賦差は口座損益からコピー・価格差・トレンド実測・裁量GMOを除いた残り、Saxo未配賦差は各Saxoレーンと裁量の帰属後の残りです。未配賦差の原因や最終額は未照合で、利益や費用とは断定しません。旧Saxoコピーと11/3以降のTQQQ・金は別表示。</div>
+    <div class="note">戦略合計は月内の各戦略の損益で、裁量と未配賦差を除きます。日本時間の各日最終評価と前日最終評価の差から、確認済み純入出金を調整。初日は記録開始時刻からの部分日です。全体・各内訳とも全保存履歴の共通時刻で算出。GMO未配賦差は口座損益からコピー・価格差・トレンド実測・裁量GMOを除いた残り、Saxo未配賦差は各Saxoレーンと裁量の帰属後の残りです。未配賦差の原因や最終額は未照合で、利益や費用とは断定しません。旧Saxoコピーと11/3以降のTQQQ・金は別表示。</div>
   </section>
 
   <h2>向きの偏り（全部の枠の合計）</h2>
@@ -1148,6 +1148,21 @@ header>div{min-width:0} header .btn{padding:8px}
     if (window.innerWidth > 480 || a < 10000) return shortYen(v);
     return (v < 0 ? "−" : "+") + (a / 10000).toFixed(a >= 100000 ? 1 : 2) + "万";
   }
+  function calendarBreakdown(rows) {
+    if (!rows.length) return null;
+    let strategy = 0, discretionary = 0, residual = 0;
+    const keys = CAL_LANES.map(([k]) => k).filter(k => !["all", "gap", "saxo_gap", "disc"].includes(k));
+    for (const {lane} of rows) {
+      if (!CAL_LANES.every(([k]) => Number.isFinite(lane?.[k]))) return null;
+      const assigned = keys.reduce((a, k) => a + lane[k], 0);
+      const gap = lane.gap + lane.saxo_gap;
+      if (Math.abs(lane.all - assigned - gap - lane.disc) > 0.11) return null;
+      strategy += assigned;
+      discretionary += lane.disc;
+      residual += gap;
+    }
+    return [["戦略合計", strategy], ["裁量", discretionary], ["未配賦差", residual]];
+  }
   function drawCalendar() {
     if (!feed) return;
     const days = dailyPnl(feed), keys = Object.keys(days).sort();
@@ -1170,6 +1185,12 @@ header>div{min-width:0} header .btn{padding:8px}
       `<div><div class="k">${calMode === "cum" ? "月末の累計" : "1日の最大/最小"}</div><div class="v">${calMode === "cum"
         ? `<span class="${cls(val(inMonth[inMonth.length - 1]))}">${signed(val(inMonth[inMonth.length - 1]))}</span>`
         : (() => { const v = inMonth.map((k) => day(k) || 0); return `<span class="pos">${shortYen(Math.max(...v, 0))}</span> / <span class="neg">${shortYen(Math.min(...v, 0))}</span>`; })()}</div></div>`;
+    if (calLane === "all") {
+      const parts = calendarBreakdown(inMonth.map(k => days[k]));
+      $("calSum").insertAdjacentHTML("beforeend", parts ? parts.map(([label, amount]) =>
+        `<div><div class="k">${label}</div><div class="v ${label === "未配賦差" ? "" : cls(amount)}">${signed(amount)}</div></div>`
+      ).join("") : '<div class="note" style="grid-column:1/-1">月間の内訳は照合できません</div>');
+    }
     $("calLane").innerHTML = CAL_LANES.map(([k, n]) => `<button data-l="${k}"${k === calLane ? ' class="on"' : ""}>${n}</button>`).join("");
     let g = ["月", "火", "水", "木", "金", "土", "日"].map((w) => `<div class="w">${w}</div>`).join("") + '<div class="c blank"></div>'.repeat(lead);
     for (let d = 1; d <= dim; d++) {
