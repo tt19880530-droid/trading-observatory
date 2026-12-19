@@ -1604,6 +1604,7 @@ header>div{min-width:0} header .btn{padding:8px}
     ORDER_OUTCOME_UNKNOWN: "注文結果が未確認", FAILED_POST_STOP: "発注失敗により停止",
     KILL_SWITCH_OPEN_BLOCKED: "緊急停止により新規注文を停止", MARGIN_CLOSE_ALL: "証拠金不足のため全決済",
     MARGIN_OPEN_BLOCKED: "証拠金不足で新規注文を停止", OPEN_GUARD_BLOCKED: "新規注文の条件未達",
+    COPY_BUDGET: "残り予算で発注できる数量に届かず見送り", BOUNCE_SHARED_BUDGET: "コピーと反発買いの合計が予算を超えるため見送り",
     FLIP_CLOSE_NOT_CONFIRMED: "反対売買前の決済確認待ち", COMMODITY_QUOTE_UNAVAILABLE: "商品の価格を取得できません",
     HTTP400: "Saxo APIへの要求エラー", HTTP401: "Saxoの認証エラー", HTTP403: "Saxoのアクセス権限エラー",
     CYCLE_ERROR: "データ取得・処理エラー", ORDER_REJECTED: "注文が拒否されました",
@@ -1954,6 +1955,8 @@ header>div{min-width:0} header .btn{padding:8px}
       const action = what === "CLOSE" ? "決済" : "新規";
       const desc = e.precheck && e.accepted === false ? `見送り（事前確認：${e.error === "WouldExceedMargin" ? "証拠金不足" : e.error || "不可"}）`
         : failed ? (tracked ? action + "注文・失敗または要確認" : "失敗・要確認")
+        : e.lane === "gmo_copy" && what === "OPEN_BUDGET_RECHECK_BLOCKED" ? "予算超過で見送り（未発注）"
+        : e.lane === "gmo_copy" && what === "OPEN_MARGIN_RECHECK_BLOCKED" ? "証拠金不足で見送り（未発注）"
         : tracked ? action + (e.fill_matched ? "約定" : e.accepted ? "注文受付" : "注文・要確認") +
           ` ${e.side || ""} ${e.amount ?? ""}` + (e.booked_jpy != null ? "（記帳額）" : pnl != null ? "（推定）" : "")
         : /CLOSED/.test(what) || (what === "CLOSE" && ["gmo_copy", "saxo_copy"].includes(e.lane)) ? "決済"
