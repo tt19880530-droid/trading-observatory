@@ -1306,8 +1306,8 @@ header>div{min-width:0} header .btn{padding:8px}
     ["total_all", "全体（GMO＋Saxo・入出金を除く）", "var(--text)"],
     ["bench_sp500", "比較：同じお金をS&P500（円）", "var(--muted)"], ["bench_nikkei", "比較：同じお金を日経平均", "var(--k-nikkei)"],
     ["gmo_copy", "GMOコピー", "var(--k-copy)"], ["gmo_basis_arb", "価格差", "var(--k-arb)"],
-    ["saxo_copy_legacy", "旧Saxoコピー（11/3まで）", "var(--k-saxo)"], ["saxo_copy", "TQQQ・金の保有（11/3〜）", "var(--accent)"], ["saxo_nikkei_fade", "Saxo日経（確定＋含み）", "var(--k-nikkei)"],
-    ["saxo_usdjpy_fix", "Saxo仲値（確定＋含み）", "var(--k-fx)"], ["saxo_index_canary", "Saxo夜指数（確定＋含み）", "var(--k-trend2)"], ["saxo_usdjpy_breakout", "Saxoブレイク（確定＋含み）", "var(--k-fx)"], ["saxo_jp_200a_fade", "Saxo 200A（確定＋含み・11/13〜）", "var(--k-nikkei)"], ["saxo_jp_stocks", "Saxo日本株（Saxo確定・11/12〜）", "var(--k-saxo)"], ["saxo_us_crash_rebound", "SOXX急落反発（確定＋含み・11/23〜）", "var(--k-trend2)"], ["saxo_jp225_monday_night", "月曜夜の日経（確定・11/24〜）", "var(--k-nikkei)"], ["saxo_headroom_slot", "米IT決算後ドリフト（確定＋含み・11/27〜）", "var(--k-saxo)"], ["saxo_fx_canary", "FXカナリア（確定＋含み・12/2〜）", "var(--k-fx)"], ["saxo_us_ai_news", "米国AIニュース（確定・12/4〜）", "var(--k-saxo)"], ["saxo_eu_stock_ai_news", "欧州株AIニュース（確定・12/9〜）", "var(--k-trend2)"], ["owner_discretionary", "裁量・例外枠（手動）", "var(--k-trend2)"],
+    ["saxo_copy_legacy", "旧Saxoコピー（11/3まで）", "var(--k-saxo)"], ["saxo_copy", "TQQQ・金の保有（11/3〜）", "var(--accent)"], ["saxo_nikkei_fade", "Saxo日経（推定＋含み）", "var(--k-nikkei)"],
+    ["saxo_usdjpy_fix", "Saxo仲値（口座増減の推定）", "var(--k-fx)"], ["saxo_index_canary", "Saxo夜指数（推定＋含み）", "var(--k-trend2)"], ["saxo_usdjpy_breakout", "Saxoブレイク（推定＋含み）", "var(--k-fx)"], ["saxo_jp_200a_fade", "Saxo 200A（確定＋含み・11/13〜）", "var(--k-nikkei)"], ["saxo_jp_stocks", "Saxo日本株（Saxo確定・11/12〜）", "var(--k-saxo)"], ["saxo_us_crash_rebound", "SOXX急落反発（確定＋含み・11/23〜）", "var(--k-trend2)"], ["saxo_jp225_monday_night", "月曜夜の日経（確定・11/24〜）", "var(--k-nikkei)"], ["saxo_headroom_slot", "米IT決算後ドリフト（確定＋含み・11/27〜）", "var(--k-saxo)"], ["saxo_fx_canary", "FXカナリア（確定＋含み・12/2〜）", "var(--k-fx)"], ["saxo_us_ai_news", "米国AIニュース（確定・12/4〜）", "var(--k-saxo)"], ["saxo_eu_stock_ai_news", "欧州株AIニュース（確定・12/9〜）", "var(--k-trend2)"], ["owner_discretionary", "裁量・例外枠（手動）", "var(--k-trend2)"],
     ["gmo_unallocated", "GMO未配賦差", "var(--muted)"], ["saxo_unallocated", "Saxo未配賦差", "var(--warn)"],
     ["gmo_trend_only", "トレンド主体（推定）", "var(--k-trend)"], ["gmo_trend_measured", "トレンド実測（10/7〜）", "var(--k-trend2)"],
     ["gmo_crypto_trend", "GMO口座全体（トレンド含む）", "var(--k-gmo)"],
@@ -1934,13 +1934,20 @@ header>div{min-width:0} header .btn{padding:8px}
     const list = evs.filter((e) => !evLane || e.lane === evLane).slice().reverse().slice(0, 60);
     $("events").innerHTML = list.map((e) => {
       const [ln, ic] = LANE[e.lane] || [e.lane, "•"];
-      const what = e.leg || e.op || e.kind || "";
+      const tracked = ["saxo_nikkei_fade", "saxo_usdjpy_fix"].includes(e.lane) && ["OPEN", "CLOSE"].includes(e.op);
+      const what = tracked ? e.op : e.leg || e.op || e.kind || "";
       const sym = e.symbol || e.coin || e.contract || (e.lane === "saxo_nikkei_fade" ? "JP225" : e.lane === "saxo_usdjpy_fix" ? "USDJPY" : "");
       const failed = e.accepted === false || e.known === false || e.outcome_known === false;
-      const pnl = e.est_pnl_jpy ?? e.realized_pnl_jpy ?? e.pnl_estimate_jpy;
-      const amt = pnl != null ? `<span class="${cls(pnl)}">${signed(pnl)}</span>` : e.notional_jpy != null ? yen(e.notional_jpy) : "";
-      const desc = /CLOSED/.test(what) || (what === "CLOSE" && ["gmo_copy", "saxo_copy", "saxo_nikkei_fade"].includes(e.lane)) ? "決済" : e.precheck && e.accepted === false ? `見送り（事前確認：${e.error === "WouldExceedMargin" ? "証拠金不足" : e.error || "不可"}）` : failed ? "失敗・要確認" : `${what} ${e.side || ""} ${e.size ?? e.amount ?? ""}`;
-      return `<div class="ev"><div class="ic">${ic}</div><div><div>${esc(ln)} ・ ${esc(sym)} ・ <span class="${failed ? "neg" : ""}">${esc(desc)}</span></div><div class="sub">${jst(e.at)}${e.est_pnl_bps != null ? ` ・ ${e.est_pnl_bps}bp` : ""}</div></div><div class="amt">${amt}</div></div>`;
+      const pnl = failed ? null : e.booked_jpy ?? e.est_pnl_jpy ?? e.realized_pnl_jpy ?? e.pnl_estimate_jpy;
+      const amt = pnl != null ? `<span class="${cls(pnl)}">${signed(pnl)}</span>` : !failed && e.notional_jpy != null ? yen(e.notional_jpy) : "";
+      const action = what === "CLOSE" ? "決済" : "新規";
+      const desc = e.precheck && e.accepted === false ? `見送り（事前確認：${e.error === "WouldExceedMargin" ? "証拠金不足" : e.error || "不可"}）`
+        : failed ? (tracked ? action + "注文・失敗または要確認" : "失敗・要確認")
+        : tracked ? action + (e.fill_matched ? "約定" : e.accepted ? "注文受付" : "注文・要確認") +
+          ` ${e.side || ""} ${e.amount ?? ""}` + (e.booked_jpy != null ? "（記帳額）" : pnl != null ? "（推定）" : "")
+        : /CLOSED/.test(what) || (what === "CLOSE" && ["gmo_copy", "saxo_copy"].includes(e.lane)) ? "決済"
+        : `${what} ${e.side || ""} ${e.size ?? e.amount ?? ""}`;
+      return `<div class="ev"><div class="ic">${ic}</div><div><div>${esc(ln)} ・ ${esc(sym)}${tracked && e.leg ? " " + esc(e.leg) : ""} ・ <span class="${failed ? "neg" : ""}">${esc(desc)}</span></div><div class="sub">${jst(e.at)}${e.est_pnl_bps != null ? ` ・ ${e.est_pnl_bps}bp` : ""}</div></div><div class="amt">${amt}</div></div>`;
     }).join("") || '<div class="empty">配信された最近の範囲に該当取引がありません</div>';
     $("events").insertAdjacentHTML("afterbegin", `<div class="note">各台帳の末尾300行を配信（裁量は全記録）。配信 ${evs.length}件のうち、この絞込みで最新${list.length}件を表示。過去の全取引数ではありません。</div>`);
   }
