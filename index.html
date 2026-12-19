@@ -760,7 +760,8 @@ header>div{min-width:0} header .btn{padding:8px}
   function effectDetails(d) {
     if (!d?.rows) return "";
     const metric=(v,u="")=>Number.isFinite(v)?v+u:"—";
-    const labels={us80:"米国・配分75→80%",us82:"米国・配分80→82%",headline:"米国・同見出し半減",
+    const labels={us80:"米国・配分75→80%",us82:"米国・配分80→82%",headline:"米国・旧ルールの同見出し半減",
+      headline_skip:"米国・同じ見出しで見送った銘柄の回避効果（参考）",
       us_profit:"米国・利益消失で撤退",us_loss:"米国・逆行で撤退",
       us_relative:"米国・SPYが追い風でも逆行した銘柄の撤退",eu_red_profit:"米国・欧州株が損失の日の早期利確",eu_profit:"欧州・利益反転で撤退",
       d06:"ユーロ円・初回3口目",eur:"月曜ユーロ円・追加",usd:"月曜ドル円・追加",d05_add:"D05・追加",d06_add:"D06・追加"};
@@ -771,7 +772,7 @@ header>div{min-width:0} header .btn{padding:8px}
       return `<div class="sub" style="margin:8px 0">${label} ・ ${v.days}日<br>差 ${bp(v.delta)} ／ 最大改善日除外 ${bp(v.exbest)}</div>`;
     }).join("");
     const changes=Object.entries(labels).map(([key,name])=>{
-      const r=d.rows[key], bp=["us_profit","us_loss","us_relative","eu_red_profit","eu_profit"].includes(key);
+      const r=d.rows[key], bp=["us_profit","us_loss","us_relative","eu_red_profit","eu_profit","headline_skip"].includes(key);
       const fmt=v=>!Number.isFinite(v)?"—":bp?(v>0?"+":"")+v.toFixed(1)+"bp":signed(v);
       if(!r?.days) return `<div class="note">${name}　${r?.missing?"欠測 "+r.missing+"件":"比較データなし"}</div>`;
       const pair=Number.isFinite(r.before)?`<br>変更前 ${fmt(r.before)} → 変更後 ${fmt(r.after)}`:"";
@@ -788,7 +789,8 @@ header>div{min-width:0} header .btn{padding:8px}
     return `<details style="margin-top:12px"><summary><b>変更前後の損益差</b></summary>
       ${history?`<div class="note">導入前の検証（2026/12/11まで）・仮想元本は米国3,000ドル、欧州3,000ユーロ。1bp＝0.01%。</div>${history}`:""}
       <div class="note">直近30日分の決済に基づく試算。増額・半減は同一価格で数量を変えた場合、追加分は追加なしとの比較。撤退は予定時刻との差を日ごとに平均して合計。項目間の重複あり。</div>
-      ${changes}<div class="note">株 ${jst(d.stock_at)} ・ FX ${jst(d.fx_at)}</div></details>
+      ${changes}<div class="note">米国の同じ見出しによる見送りは、米東部9:35から引け5分前までの公開価格と想定費用で試算。見送り銘柄の日別平均を合計し、回避できた損失をプラス、逃した利益をマイナスで表示。早期決済や実際の配分は含みません。</div>
+      <div class="note">株 ${jst(d.stock_at)} ・ FX ${jst(d.fx_at)}</div></details>
       <details style="margin:12px 0"><summary><b>約定時間と価格差</b></summary>${timing}${costs}
       <div class="note">注文意図の記録から最終約定まで。株は予定時刻の参考価格比、FXは発注時の売買気配比。プラスは不利。<br>約定照合 ${jst(d.clock_at)}</div></details>`;
   }
