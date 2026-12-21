@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trading Observatory</title>
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261222080000">
+<meta name="build" content="20261222083000">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
@@ -332,6 +332,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
   </div>
 
   <div class="page" id="page-review" hidden>
+  <section class="card" id="reviewDebate" style="margin-top:20px" hidden></section>
   <h2>前日の振り返り</h2>
   <section class="card" id="dailyReview"></section>
   </div>
@@ -1068,6 +1069,13 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
     renderPnlRank(f.pnl_ranking);
     renderLiveChanges(f.live_changes || []);
     renderExposure(f.exposure);
+    const debate = f.daily_review?.debate;
+    $("reviewDebate").hidden = !debate?.text;
+    if (debate?.text) {
+      const md = (x) => `<div class="review">${reviewMarkdown(x.replace(/^\s*- /gm, "・"))}</div>`, [end, ...talk] = debate.text.split("\n### "), open = $("reviewDebate").querySelector("details")?.open;
+      $("reviewDebate").innerHTML = md(end) + (talk.length ? `<details class="plain"${open ? " open" : ""}><summary>議論の中身（Claudeの指摘とCodexの返答）</summary>${md("### " + talk.join("\n### "))}</details>` : "") +
+        `<div class="note">Codexの振り返りにClaude Opus 5.6が反論と案を出し、Codexが記録を確認して返答した結論です。議論だけで設定は変わりません。${esc(jst(debate.updated_at))} 作成</div>`;
+    }
     $("dailyReview").innerHTML = f.daily_review?.text ? `<div class="review">${reviewMarkdown(f.daily_review.text)}</div><div class="note">毎朝7:45にCodexが前日を振り返り（読むだけ・注文や設定の変更はしません）。${esc(jst(f.daily_review.updated_at))} 作成</div>` : '<div class="note">まだありません（毎朝7:45に作成）</div>';
     renderEvents(f.events || []);
     renderHealth(f);
