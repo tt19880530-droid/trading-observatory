@@ -335,6 +335,8 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
   <section class="card" id="reviewDebate" style="margin-top:20px" hidden></section>
   <h2>前日の振り返り</h2>
   <section class="card" id="dailyReview"></section>
+  <h2>FXの決済ごとの反省会</h2>
+  <section class="card" id="fxReviews"></section>
   </div>
 
   <div class="page" id="page-household" hidden>
@@ -1077,6 +1079,9 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
         `<div class="note">Codexの振り返りにClaude Opus 5.6が反論と案を出し、Codexが記録を確認して返答した結論です。議論だけで設定は変わりません。${esc(jst(debate.updated_at))} 作成</div>`;
     }
     $("dailyReview").innerHTML = f.daily_review?.text ? `<div class="review">${reviewMarkdown(f.daily_review.text)}</div><div class="note">毎朝7:45にCodexが前日を振り返り（読むだけ・注文や設定の変更はしません）。${esc(jst(f.daily_review.updated_at))} 作成</div>` : '<div class="note">まだありません（毎朝7:45に作成）</div>';
+    const fx = f.fx_reviews || [], fxOne = (x) => `<div class="review">${reviewMarkdown(x.text.replace(/^FX反省会.*\n/gm, "").replace(/^(判定|原因|ニュース|決済後|これまで)：/gm, "**$1**："))}</div><div class="note">${esc(jst(x.updated_at))} 作成</div>`;
+    $("fxReviews").innerHTML = fx.length ? fxOne(fx[0]) + (fx.length > 1 ? `<details class="plain"><summary>これまでの反省会（${fx.length - 1}回分）</summary>${fx.slice(1).map(fxOne).join("")}</details>` : "") +
+      '<div class="note">FXの決済から1時間後にClaude Opus 5.6が単独で振り返ります。設定は変わりません。</div>' : '<div class="note">まだありません（FXの決済から1時間後に作成）</div>';
     renderEvents(f.events || []);
     renderHealth(f);
     renderAiUsage(f.ai_usage);
