@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trading Observatory</title>
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261223040000">
+<meta name="build" content="20261223190000">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{
   --bg:#0b0f14;--panel:#121821;--panel2:#18202b;--line:#233042;--text:#e6edf5;--muted:#8a9bb0;
@@ -16,7 +16,7 @@
   --k-total:#f1f5f9;--k-gmo:#60a5fa;--k-saxo:#fb923c;--k-copy:#4ade80;--k-arb:#c084fc;--k-trend:#f43f5e;--k-trend2:#fbbf24;--k-nikkei:#22d3ee;--k-fx:#f472b6;
   --radius:16px;--gap:14px;color-scheme:dark;
   --sans:"IBM Plex Sans JP",-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --mono:var(--sans);--code:ui-monospace,"SF Mono",Menlo,monospace;
 }
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){color-scheme:light;
   --bg:#f4f6f8;--panel:#ffffff;--panel2:#eef2f6;--line:#dbe2ea;--text:#0e1726;--muted:#586a80;
@@ -30,11 +30,11 @@
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
 .wrap{max-width:980px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 96px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.02em}
-.brand .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
-.brand small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.brand{font-weight:700;letter-spacing:.02em}
+.brand .status{margin:0;font-weight:400;letter-spacing:0}
+#freshPill.ok{border:0;background:none;padding:0;color:var(--muted);font-weight:400}
 .btn{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;padding:8px 12px;font:inherit;font-size:13px;cursor:pointer}
-.btn:active{transform:scale(.98)} .btn:focus-visible,.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{white-space:nowrap}.btn:active{transform:scale(.98)} .btn:focus-visible,.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .btn.primary{background:var(--accent);color:#04201c;border-color:transparent;font-weight:700}
 .status{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;color:var(--muted);font-size:12px;margin:-6px 0 14px}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--panel2)}
@@ -43,7 +43,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;ma
 .hero .label{color:var(--muted);font-size:13px}
 .hero .big{font-family:var(--mono);font-size:36px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0 10px}
 .deltas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.delta{background:var(--panel2);border-radius:12px;padding:8px 10px}
+.delta{min-width:0}
 .delta .k{color:var(--muted);font-size:11px}
 .delta .v{font-family:var(--mono);font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}
 .lane-row{border-top:1px solid var(--line);padding:8px 0}.lane-row:first-of-type{border-top:0}
@@ -101,9 +101,9 @@ h2{font-size:15px;font-weight:700;color:var(--text);margin:28px 0 10px}
 .bar .th{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--warn)}
 .gauge{height:8px;background:var(--panel2);border-radius:6px;overflow:hidden;margin-top:4px}
 .gauge div{height:100%;border-radius:6px}
-.events{display:grid;gap:8px}
-.ev{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--panel2);font-size:13px}
-.ev .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:14px;background:var(--panel)}
+.events .btn{width:100%;margin-top:12px}
+.ev{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:baseline;padding:8px 0;font-size:14px}
+.ev-day{font-size:12px;color:var(--muted);margin-top:18px;padding-bottom:4px;border-bottom:1px solid var(--line)}
 .ev .sub{color:var(--muted);font-size:11px}
 .ev .amt{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .health{display:grid;gap:8px}
@@ -134,14 +134,14 @@ input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--lin
 .cal .c .a{font-family:var(--mono);font-size:10.5px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.03em;white-space:nowrap}
 .cal .c.sel{border-color:var(--accent)}.cal .c.today .n{color:var(--accent);font-weight:700}
 .cal-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-.cal-sum>div{background:var(--panel2);border-radius:12px;padding:8px 10px;min-width:0}
+.cal-sum>div{min-width:0}
 .cal-sum .k{color:var(--muted);font-size:11px}.cal-sum .v{overflow-wrap:anywhere;font-family:var(--mono);font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}
 .grid>*{min-width:0}
 .tabs{max-width:100%;flex-wrap:wrap}
 .tabs button{min-height:36px}
-.pagetabs{width:100%;margin:16px 0 0;position:sticky;top:max(8px,env(safe-area-inset-top));z-index:5;box-shadow:0 -8px 0 0 var(--bg),0 6px 14px -8px rgba(0,0,0,.5)}
+.pagetabs{width:100%;margin:0;position:sticky;top:max(8px,env(safe-area-inset-top));z-index:5;box-shadow:0 -8px 0 0 var(--bg),0 6px 14px -8px rgba(0,0,0,.5)}
 .pagetabs button{flex:1;padding:10px 5px;font-size:14px;min-height:44px;white-space:nowrap}
-.pagetabs button.on{color:var(--accent);font-weight:700;box-shadow:inset 0 -2px var(--accent)}
+.pagetabs button.on{color:var(--accent)}
 #morePages{display:none}
 #resList summary,#codex summary,.lane-row .res{overflow-wrap:anywhere}
 .lane-row .res{max-width:100%;white-space:normal}
@@ -155,7 +155,7 @@ input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--lin
   .pagetabs button[data-p="household"]{grid-column:span 4}
   .lane-row .res{flex-basis:100%}
 }
-@media(max-width:480px){.hero .big{font-size:32px}.deltas{gap:6px}.delta{padding:8px}.delta .v{font-size:12px}.card{padding:14px}h2{margin-top:22px}.btn{min-height:40px}}
+@media(max-width:480px){.hero .big{font-size:32px}.delta .v{font-size:13px}.card{padding:14px}h2{margin-top:22px}.btn{min-height:40px}}
 .wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
 body{overflow-x:hidden}
 .page[hidden]{display:none}
@@ -165,6 +165,8 @@ body{overflow-x:hidden}
 header>div{min-width:0} header .btn{padding:8px}
 .hrow>div{min-width:0;overflow-wrap:anywhere}
 .hrow>.pill{flex-shrink:0;align-self:flex-start}
+.hrow>.pill.ok{border:0;background:none;padding:0;color:var(--muted);font-weight:400}
+.page>.card:first-child,.page>div:first-child>.card:first-child{margin-top:16px}
 .variants{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:12px;font-size:11px}
 .variants th,.variants td{padding:7px 2px;border-bottom:1px solid var(--line);text-align:right;overflow-wrap:anywhere}
 .variants th{color:var(--muted);font-weight:500}
@@ -180,25 +182,26 @@ header>div{min-width:0} header .btn{padding:8px}
 .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .saxo-vote-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 #aiSelection{overflow-wrap:anywhere}
-#aiSelection .selBadge{display:inline-block;font-size:11px;padding:3px 9px;border-radius:20px;background:#123535;color:var(--accent)}
-#aiSelection .sim{background:#302648;color:#c4b5fd}
-#aiSelection .selHero{border-top:3px solid var(--accent)}
-#aiSelection .selPaper{border-top:3px solid var(--c2)}
 #aiSelection .selRow{display:flex;flex:1;align-items:center;justify-content:space-between;gap:6px;min-width:0;font-size:14px}
 #aiSelection .selRow>span:last-child{text-align:right;flex-shrink:0}
 #aiSelection .selCash{font-variant-numeric:tabular-nums;white-space:nowrap}
 #aiSelection .selTotal{font-size:31px;line-height:1.4;letter-spacing:-.6px}
 #aiSelection small{display:block;color:var(--muted);font-size:11px;font-weight:400;margin-top:3px}
-#aiSelection details{border-top:1px solid var(--line);margin-top:8px;padding-top:5px}
+#aiSelection details{border-top:1px solid var(--line);border-bottom:0;padding:0}
+#aiSelection details.more{border-top:1px solid var(--line)}
+#aiSelection details.more>summary{font-size:13px;font-weight:500;color:var(--muted)}
 #aiSelection summary,#aiArchive>summary{cursor:pointer;display:flex;gap:8px;align-items:center;min-height:46px;list-style:none}
 #aiSelection summary::-webkit-details-marker,#aiArchive>summary::-webkit-details-marker{display:none}
 #aiSelection summary:after,#aiArchive>summary:after{content:"＋";color:var(--muted)}
 #aiSelection details[open]>summary:after,#aiArchive[open]>summary:after{content:"−"}
-#aiSelection .selBody{padding:10px;background:var(--panel2);border-radius:10px;font-size:13px;line-height:1.65}
+#aiSelection .selBody{padding:0 0 12px;font-size:13px;line-height:1.65}
 #aiSelection .selBody p{margin:8px 0}
 #aiSelection .tabs{display:flex;margin-bottom:8px}
-#aiSelection .tabs button{flex:1;min-height:40px;padding:4px}
-#aiSelection h3{font-size:15px;color:#c4b5fd;margin:22px 0 4px}
+#aiSelection .tabs{width:100%}
+#aiSelection .tabs button{flex:1;min-height:40px;padding:4px;white-space:nowrap}
+#aiSelection h3{font-size:14px;margin:24px 0 6px}
+#aiSelection summary{padding:6px 0}
+#aiSelection .card>details:first-of-type{margin-top:12px}
 #aiArchive{margin:24px 0}
 #aiArchive>summary{justify-content:space-between;font-size:14px;font-weight:700}
 [hidden]{display:none!important}
@@ -215,7 +218,9 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
 .fold>summary .hint{font-family:var(--mono);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
 .fold>summary .pill{flex:none;font-size:11px;padding:2px 8px}
 .fold>.in{padding:2px 16px 16px}
-.fold .fold{background:var(--panel2)}
+.fold .fold{background:none;border-width:1px 0 0;border-radius:0;margin-top:0}
+.fold .fold:last-child{border-bottom:0}
+.fold .fold>summary,.fold .fold>.in{padding-left:0;padding-right:0}
 .plain{border:0;padding:0;margin-top:10px}
 .plain>summary{list-style:none;display:inline-flex;align-items:center;min-height:36px;font-size:12px;font-weight:500;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 @media(prefers-reduced-motion:reduce){.fold>summary::after{transition:none}}
@@ -229,6 +234,14 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
 .board td button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .board tr.sum td{border-top:2px solid var(--line);font-weight:700;height:44px}
 .board tr.other td{color:var(--muted);font-weight:500;height:38px}
+.board td button::after,.item>summary::after{content:"›";color:var(--muted);margin-left:6px;font-weight:400}
+.board tbody tr{cursor:pointer}
+.item{padding:0}
+.item>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:8px 0;list-style:none;line-height:1.5}
+.item>summary::-webkit-details-marker{display:none}
+.item[open]>summary::after{transform:rotate(90deg)}
+.item .review p{margin:0 0 10px;color:var(--text)}
+.page>.card+.card:not(.fold){margin-top:14px}
 .board .zero{color:var(--muted);font-weight:400}
 .cal-pick{width:100%;margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-size:16px}
 .alert{border:1px solid var(--warn);border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:13px}
@@ -237,23 +250,11 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
 <body>
 <div class="wrap">
   <header>
-    <div class="brand"><span class="dot"></span><div>Trading Observatory<small>GMO暗号資産 ・ Saxo ・ 価格差</small></div></div>
+    <div class="brand">Trading Observatory<div class="status"><span id="freshPill" class="pill">未接続</span><span id="fetchedAt"></span></div></div>
     <div style="display:flex;gap:8px"><button class="btn" id="refresh">更新</button><button class="btn" id="settingsBtn">設定</button></div>
   </header>
-  <div class="status"><span id="freshPill" class="pill">未接続</span><span id="fetchedAt"></span></div>
 
   <div id="alerts"></div>
-  <section class="card hero">
-    <div class="label">合計評価額（GMO＋Saxo）</div>
-    <div class="big" id="total">—</div>
-    <div class="deltas">
-      <div class="delta"><div class="k">24時間</div><div class="v" id="d24">—</div></div>
-      <div class="delta"><div class="k">7日</div><div class="v" id="d7">—</div></div>
-      <div class="delta"><div class="k">記録開始から</div><div class="v" id="dAll">—</div></div>
-    </div>
-    <details class="plain"><summary>入出金の記録と計算方法</summary><div id="capitalChanges"></div></details>
-  </section>
-
   <nav class="tabs pagetabs" id="pageTabs" aria-label="表示切替">
     <button data-p="overview" class="on" aria-current="page">概要</button>
     <button data-p="orders">注文履歴</button>
@@ -266,6 +267,16 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
   </nav>
 
   <div class="page" id="page-overview">
+  <section class="card hero">
+    <div class="label">合計評価額（GMO＋Saxo）</div>
+    <div class="big" id="total">—</div>
+    <div class="deltas">
+      <div class="delta"><div class="k">24時間</div><div class="v" id="d24">—</div></div>
+      <div class="delta"><div class="k">7日</div><div class="v" id="d7">—</div></div>
+      <div class="delta"><div class="k">記録開始から</div><div class="v" id="dAll">—</div></div>
+    </div>
+    <details class="plain"><summary>入出金の記録と計算方法</summary><div id="capitalChanges"></div></details>
+  </section>
   <h2>戦略ごとの成績</h2>
   <section class="card" id="board"></section>
 
@@ -292,18 +303,17 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
     <details class="plain"><summary>計算方法</summary><div class="note" style="margin-top:0">戦略合計は月内の各戦略の損益で、裁量と未配賦差を除きます。日本時間の各日最終評価と前日最終評価の差から、確認済み純入出金を調整。初日は記録開始時刻からの部分日です。全体・各内訳とも全保存履歴の共通時刻で算出。GMO未配賦差は口座損益からコピー・価格差・トレンド実測・裁量GMOを除いた残り、Saxo未配賦差は各Saxoレーンと裁量の帰属後の残りです。未配賦差の原因や最終額は未照合で、利益や費用とは断定しません。旧Saxoコピーと11/3以降のTQQQ・金は別表示。</div></details>
   </section>
 
-  <h2>向きの偏り（全部の枠の合計）</h2>
+  <h2>相場の向きへの偏り</h2>
   <section class="card" id="exposure"></section>
 
   <h2>最近入れた変更の成績</h2>
   <section class="card" id="liveChanges"></section>
 
-  <h2>戦略別の損益</h2>
+  <h2>戦略別の累計損益</h2>
   <section class="card" id="lanePnl">
     <div class="tabs" id="pnlRangeTabs">
       <button data-r="1">24時間</button><button data-r="7">7日</button><button data-r="30">30日</button><button data-r="0" class="on">全期間</button>
     </div>
-    <div class="note">記録開始からの累計（円）。期間は表示範囲だけを変えます。</div>
     <div class="chart"><svg id="pnlChart" role="img" aria-label="戦略別の累計損益（円）"></svg></div>
     <details class="plain" id="pnlPick"><summary>線の選択と最新値</summary><div class="legend" id="pnlLegend"></div><div class="pnl-values" id="pnlValues"></div></details>
     <details id="ddBox" class="plain"><summary>下落の深さと長さ（記録開始から）</summary><div id="ddTable"></div></details>
@@ -311,7 +321,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
     <details class="plain note"><summary>各線の説明</summary>全体はGMO＋Saxoの評価額増減から確認済み純入出金を調整した値。標準表示の戦略・裁量・未配賦差を合計すると全体になります（円丸め差を除く）。GMOコピーは記録済み決済＋含み−売買手数料−推定保有料。価格差は決済記録（一部推定）。トレンド実測は10/7からの保有評価額変化から売買額を除いた値。それ以前の未測定分、評価時刻差、未記録費用等は未配賦差に残します。TQQQ・金の保有は11/3の切替から。旧Saxoコピーは切替前まで。旧ETF口座には損益線を表示しません。補助線「トレンド主体」「GMO口座全体」は合計対象外です。</details>
   </section>
 
-  <h2>資金効率（証拠金1万円を1時間使って何円）</h2>
+  <h2>資金効率</h2>
   <section class="card" id="effCard"></section>
 
   <h2>口座と戦略の詳細</h2>
@@ -359,18 +369,16 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
   </div>
 
   <div class="page" id="page-orders" hidden>
-  <h2>注文履歴・イベント</h2>
+  <h2>注文履歴</h2>
   <section class="card">
-    <div class="tabs" id="evTabs">
-      <button data-l="" class="on">すべて</button><button data-l="gmo_crypto_trend">暗号トレンド</button><button data-l="gmo_copy">GMOコピー</button><button data-l="gmo_basis_arb">価格差</button><button data-l="saxo_etf_trend">旧ETF口座</button><button data-l="saxo_copy">TQQQ・金の保有</button><button data-l="saxo_nikkei_fade">Saxo日経</button><button data-l="saxo_usdjpy_fix">Saxo仲値</button><button data-l="saxo_index_canary">Saxo夜指数</button><button data-l="saxo_usdjpy_breakout">Saxoブレイク</button><button data-l="saxo_eurjpy_breakout">Saxoユーロ円</button><button data-l="saxo_jp_200a_fade">Saxo 200A</button><button data-l="owner_discretionary">裁量枠</button>
-    </div>
-    <div class="events" id="events" style="margin-top:12px"></div>
+    <select class="cal-pick" id="evPick" aria-label="表示する戦略" style="margin-top:0"></select>
+    <div class="events" id="events"></div>
   </section>
   </div>
 
   <div class="page" id="page-ai" hidden>
   <div id="aiSelection"></div>
-  <details id="aiArchive"><summary class="card">以前の表示 ・ AIの議論と直感枠</summary>
+  <details id="aiArchive"><summary class="card">AIの議論と直感枠（以前の表示）</summary>
   <h2>AIの議論テスト（TradingAgents型・紙上）</h2>
   <section class="card" id="llmHead"><div class="empty">読み込み中</div></section>
   <h2>日経</h2>
@@ -426,7 +434,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
   <div class="page" id="page-research" hidden>
   <h2>ひとことで</h2>
   <section class="card" id="resHead"></section>
-  <h2>実際の損益ランキング（実弾＋紙上）</h2>
+  <h2>損益ランキング（実取引と模擬）</h2>
   <section class="card" id="resPnlRank"></section>
   <h2>期待収益ランキング</h2>
   <section class="card" id="resRanking"></section>
@@ -461,11 +469,11 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
   </div>
 
   <div class="page" id="page-ops" hidden>
-  <h2>AI 残量・リセット</h2>
-  <section class="card health" id="aiUsage"></section>
-
   <h2>稼働状況</h2>
-  <section class="card health" id="health"></section>
+  <section class="card" id="health"></section>
+
+  <h2>AIの残り枠</h2>
+  <section class="card" id="aiUsage"></section>
 
   <h2>Codex の作業</h2>
   <section class="card" id="codex"></section>
@@ -511,7 +519,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
   const jst = (s) => s ? new Date(s).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
   const ageMin = (s) => s ? (Date.now() - new Date(s).getTime()) / 60000 : Infinity;
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  let feed = null, range = 7, evLane = "";
+  let feed = null, range = 7, evLane = "", evMax = 20;
   let pnlRange = (() => { try { const v = localStorage.getItem("pnlRange"); return v == null ? 0 : +v; } catch (_) { return 0; } })();
   // Rows logged while the Saxo CFD account read failed (copy PnL null, Saxo = ETF cash only) are not balances.
   function dropFailedSaxoReads(f) {
@@ -539,10 +547,10 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
       dropFailedSaxoReads(feed);
       try { localStorage.setItem("obs.feedCache", JSON.stringify(feed)); } catch (_) { try { localStorage.removeItem("obs.feedCache"); } catch (__) {} }
       const same = prevGen && prevGen === feed.generated_at;
-      $("fetchedAt").textContent = `確認 ${new Date().toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit", second: "2-digit" })}・データ ${jst(feed.generated_at)}時点` + (same ? "（新データなし。約5分ごとに更新）" : "（更新しました）");
+      $("fetchedAt").textContent = same ? "新しいデータはまだありません" : "";
       render();
     } catch (e) {
-      $("fetchedAt").textContent = feed?.generated_at ? "保存データを表示中 ・ " + jst(feed.generated_at) + "時点" : "";
+      $("fetchedAt").textContent = feed?.generated_at ? jst(feed.generated_at) + "の保存データ" : "";
       $("freshPill").className = "pill bad"; $("freshPill").textContent = "取得失敗: " + e.message;
     }
   }
@@ -694,20 +702,20 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
       return detail(m+x.day+x.ticker,`<span class="selRow"><span><b>${esc(x.ticker)}</b>　${side(x.side)} ${esc(x.qty)}株<small>${tag} ・ ${m==="US"?"$":"€"}${esc(x.entry??"—")}</small></span><span>${cash(est!=null?x.estimate:x.broker)}<small>理由を表示</small></span></span>`,
         `${reason}<div>口座評価 ${cash(x.broker)}${x.estimate!=null?" ・ 参考 "+cash(x.estimate)+"  "+stamp(x.asof):""}</div>${why?"同じ方向を選んだAI（採用元とは限りません）"+why:reason?"":"選定理由の記録なし"}`);
     };
-    const settled=live.map(m=>detail("closed"+m.market,`<span class="selRow"><span>${markets[m.market]}株　${m.count}件<small>${m.wins}勝 ・ ${m.count?Math.round(100*m.wins/m.count)+"%":"—"}</small></span>${cash(m.total)}</span>`,
+    const settled=live.map(m=>detail("closed"+m.market,`<span class="selRow"><span>${markets[m.market]}株　${m.count}件<small>${m.wins}勝${m.count?`（${Math.round(100*m.wins/m.count)}%）`:""}</small></span>${cash(m.total)}</span>`,
       "台帳記録 "+span(m.start?.slice(0,10),m.end?.slice(0,10))+"<br>直近の確定分"+m.recent.map(c=>`<div class="selRow"><span>${esc(jst(c.t))}　${esc(c.ticker)} ${side(c.side)}</span>${cash(c.pnl_jpy)}</div>`).join(""))).join("");
     const ref=est!=null, at=ref?held.map(x=>x.asof).sort()[0]:d.watch;
     const stale=ageMin(at)>10;
     const unresolved=live.some(m=>m.pending.length)||live.length!==2||!d.watch;
-    root.innerHTML=`<h2>AI選定　<span class="selBadge">実取引</span></h2>
+    root.innerHTML=`
       ${d.errors?.length?`<p class="warn">未取得 ・ ${esc(d.errors.join(" / "))}</p>`:""}
       <section class="card selHero"><div class="selRow"><b>米欧株の含み損益 ・ ${held.length}銘柄</b><small>${ref?"公開価格で概算":"Saxo評価"}</small></div>
       <div class="selTotal">${held.length?cash(ref?est:broker):unresolved?"照合中":"保有なし"}</div>
       <div class="note">${stale?"前回記録 ・ ":""}${stamp(at)}${ref?" ・ Yahoo最終値 × 発注時為替、費用前":held.length?" ・ 最大約15分遅延":""}</div>
       ${ref?`<div class="note">Saxo評価 ${cash(broker)} ・ 約15分遅延あり（取得 ${stamp(d.watch)}）</div>`:""}
       ${live.map(m=>m.held.map(x=>holding(m.market,x)).join("")+(m.pending.length?`<p>注文状態確認中 ・ ${esc(m.pending.join(" / "))}</p>`:"")+(m.settling.length?`<p class="note">${markets[m.market]}株 ・ 損益照合待ち　${esc(m.settling.join(" / "))}</p>${m.settling_estimates?.length?`<div class="note">照合待ちの値差 ・ 費用前、発注時為替で概算${Number.isFinite(m.settling_gross)?"　計 "+cash(m.settling_gross):"（一部のみ）"}<br>${m.settling_estimates.map(x=>esc(x.ticker)+" "+cash(x.yen)).join(" / ")}</div>${Number.isFinite(m.settling_net_estimate)?`<div class="note">照合待ちの計上見込　${cash(m.settling_net_estimate)} ・ 決済直前の為替、各値差の絶対額の1%を控除した推定</div>`:""}`:""}`:"")).join("")}</section>
-      <h2>これまでの確定損益</h2><section class="card"><div class="selRow"><b>米欧株 合計</b>${cash(live.length===2?sum(live,"total"):null)}</div>${settled}<div class="note">Saxoの確定台帳ベース。含み損益・照合待ちは除外。市場をタップで直近の内訳。</div></section>
-      <h2>AI別ランキング　<span class="selBadge sim">ペーパー</span></h2>
+      <h2>これまでの確定損益</h2><section class="card"><div class="selRow"><b>米欧株 合計</b>${cash(live.length===2?sum(live,"total"):null)}</div>${settled}</section>
+      <h2>AIの成績くらべ（模擬売買）</h2>
       <section class="card selPaper"><div id="selBoard"></div></section>`;
     let market=store.get("obs.selMarket","US"), mode=store.get("obs.selMode","now");
     function board() {
@@ -716,19 +724,19 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
       const rows=paper.filter(r=>r.market===market), day=rows.map(r=>r.day).sort().pop();
       const value=r=>mode==="now"?(r.day===day?r.latest??r.estimate:null):mode==="avg"?(r.days?r.total/r.days:null):r.total;
       box.innerHTML=options(markets,market,"market")+options({now:"最新",avg:"日平均",all:"累計"},mode,"mode")+
-        `<p class="note">${esc(day||"未取得")} ・ 毎日100万円換算の模擬損益。実取引との合算不可。条件別に順位を表示。日平均・累計は採点済みの日のみ。</p>`+
-        (rows.some(r=>r.estimate!=null)&&mode==="now"?"<p class='note'>途中は米国寄りから公開最新値、往復20bp控除・最低4枠。確定後に置き換えます。</p>":"")+
+        `<p class="note">${mode==="now"?`${esc(day||"未取得")}の結果`:"採点が済んだ日だけの集計"}。1日100万円で売買した場合の損益です。</p>`+
         [...new Set(rows.map(r=>r.group))].map(group=>{
           const list=rows.filter(r=>r.group===group).sort((a,b)=>(value(b)??-Infinity)-(value(a)??-Infinity));
-          return `<h3>${esc(group)}</h3><div class="note">${esc(list[0].note)}</div>`+list.map(r=>{
+          const lines=list.map(r=>{
             const n=value(r), rank=n==null?"–":1+list.filter(o=>value(o)!=null&&value(o)>n).length;
             const status=r.status==="missing"?"欠測":r.status==="abstain"?"見送り":r.latest!=null?"採点済":r.estimate!=null?"途中":"未採点";
             const tick=r.picks.map(p=>p.ticker+(p.side==="LONG"?"買":"売")).join("　");
-            return detail(market+group+r.model,`<span class="selRow"><span><b>${rank}　${esc(r.model)}</b><small>${esc(tick||r.missing_reason||status)}</small></span><span>${cash(n)}<small>${mode==="now"?(r.day===day?status:"別日"):`${r.days}日中${r.wins}勝`}</small></span></span>`,
+            return detail(market+group+r.model,`<span class="selRow"><span><b>${rank}　${esc(r.model)}</b><small>${esc(tick||r.missing_reason||status)}</small></span><span>${cash(n)}<small>${mode==="now"?(r.day!==day?"別日":status==="採点済"?"":status):`${r.days}日中${r.wins}勝`}</small></span></span>`,
               `累計 ${cash(r.total)} ・ ${r.days}日中${r.wins}勝<br>${span(r.start,r.end)}<p>${esc(r.day)} ・ ${status} ${r.asof?stamp(r.asof):""}</p>`+
               r.picks.map(p=>`<p><b>${esc(p.ticker)}　${side(p.side)}</b><br>${esc(p.reason||"理由の記録なし")}</p>`).join(""));
-          }).join("");
-        }).join("");
+          });
+          return `<h3>${esc(group)}</h3>`+lines.slice(0,3).join("")+(lines.length>3?`<details class="more" data-key="${esc("more"+market+group)}" ${opened.has("more"+market+group)?"open":""}><summary>ほか${lines.length-3}件</summary>${lines.slice(3).join("")}</details>`:"");
+        }).join("")+`<details class="more" data-key="rules" ${opened.has("rules")?"open":""}><summary>計算の条件</summary><div class="selBody">${[...new Set(rows.map(r=>r.group))].map(g=>`<p><b>${esc(g)}</b><br>${esc(rows.find(r=>r.group===g).note)}</p>`).join("")}<p>実際の損益とは合算できません。途中の値は公開株価の最新値から計算し、確定後に置き換えます。</p></div></details>`;
       box.querySelectorAll("button").forEach(b=>b.onclick=()=>{
         if(b.dataset.market) store.set("obs.selMarket",market=b.dataset.market);
         if(b.dataset.mode) store.set("obs.selMode",mode=b.dataset.mode);
@@ -990,7 +998,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
       <div class="note">${(n.blockers || []).map(b => esc(blockerText(b))).join(" ／ ")}</div>`;
   }
   function reviewMarkdown(text) {
-    const inline = (x) => esc(x).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>");
+    const inline = (x) => esc(x).replace(/\[([^\]]+)\]\([^)\s]+\)/g, "$1").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>");
     const lines = String(text).split("\n"), out = [];
     const cells = (line) => line.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map(x => inline(x.trim().replace(/\\\|/g, "|")));
     for (let i = 0; i < lines.length; i++) {
@@ -1005,20 +1013,30 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
     return out.join("");
   }
 
+  // Conclusion first; each agenda item opens on its own.
+  function debateItems(text) {
+    const [lead, ...items] = text.replace(/^> .*$/gm, "").split(/\n(?=- )/);
+    if (!items.length) return `<div class="review">${reviewMarkdown(text)}</div>`;
+    return `<div class="review">${reviewMarkdown(lead)}</div>` + items.map((x) => {
+      const [head, ...body] = x.split("\n");
+      return `<details class="item"><summary><span>${esc(head.replace(/^- |\*\*/g, ""))}</span></summary><div class="review">${reviewMarkdown(body.map((l) => l.replace(/^\s*- /, "")).join("\n"))}</div></details>`;
+    }).join("");
+  }
+
   function render() {
     const f = feed, hist = f.equity_history || [];
     const age = ageMin(f.generated_at);
     const p = $("freshPill");
     p.className = "pill " + (age >= 0 && age < 15 ? "ok" : age < 90 ? "warn" : "bad");
-    p.textContent = !Number.isFinite(age) || age < -1 ? "時刻を確認" : age < 1 ? "1分未満" :
-      age < 90 ? `${Math.floor(age)}分前` : `${Math.floor(age/60)}時間${Math.floor(age%60)}分前`;
+    p.textContent = !Number.isFinite(age) || age < -1 ? "時刻を確認" : age < 1 ? "1分以内に更新" :
+      age < 90 ? `${Math.floor(age)}分前に更新` : `${Math.floor(age/60)}時間${Math.floor(age%60)}分前に更新`;
     // A lane that could not read its broker (network/auth down) is shown at its last value; say so.
     const failed = (l) => /FAIL|ERROR/.test(String(l?.status || "")) || l?.auth_expired;
     const carried = [...new Set([...(f.equity_carried_forward || []).filter((k) => !k.endsWith("_suspect")),
       ...(failed(f.lanes?.gmo_crypto_trend) ? ["gmo_crypto"] : []), ...(failed(f.lanes?.saxo_copy) ? ["saxo"] : [])])];
     if (carried.length) {
       if (!p.classList.contains("bad")) p.className = "pill warn";
-      p.textContent += ` ・ ${carried.map((k) => k === "saxo" ? "Saxo" : "GMO").join("・")}は前回値（取得できず）`;
+      p.textContent += `。${carried.map((k) => k === "saxo" ? "Saxo" : "GMO").join("・")}は前回値（取得できず）`;
     }
     $("total").textContent = yen(f.total_equity_jpy);
     // Change over the window, excluding owner-confirmed deposits dated inside it, with a percentage.
@@ -1077,14 +1095,16 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
     const debate = f.daily_review?.debate;
     $("reviewDebate").hidden = !debate?.text;
     if (debate?.text) {
-      const md = (x) => `<div class="review">${reviewMarkdown(x.replace(/^\s*- /gm, "・"))}</div>`, [end, ...talk] = debate.text.split("\n### "), open = $("reviewDebate").querySelector("details")?.open;
-      $("reviewDebate").innerHTML = md(end) + (talk.length ? `<details class="plain"${open ? " open" : ""}><summary>議論の中身（Claudeの指摘とCodexの返答）</summary>${md("### " + talk.join("\n### "))}</details>` : "") +
-        `<div class="note">Codexの振り返りにClaude Opus 5.6が反論と案を出し、Codexが記録を確認して返答した結論です。議論だけで設定は変わりません。${esc(jst(debate.updated_at))} 作成</div>`;
+      const md = (x) => `<div class="review">${reviewMarkdown(x.replace(/^\s*- /gm, "・"))}</div>`, [end, ...talk] = debate.text.split("\n### "), open = $("reviewDebate").querySelector("details.plain")?.open;
+      $("reviewDebate").innerHTML = debateItems(end) + (talk.length ? `<details class="plain"${open ? " open" : ""}><summary>議論の中身（Claudeの指摘とCodexの返答）</summary>${md("### " + talk.join("\n### "))}</details>` : "") +
+        "";
     }
-    $("dailyReview").innerHTML = f.daily_review?.text ? `<div class="review">${reviewMarkdown(f.daily_review.text)}</div><div class="note">毎朝7:45にCodexが前日を振り返り（読むだけ・注文や設定の変更はしません）。${esc(jst(f.daily_review.updated_at))} 作成</div>` : '<div class="note">まだありません（毎朝7:45に作成）</div>';
+    const daily = f.daily_review?.text, cut = daily ? daily.search(/^\|/m) : -1, wasOpen = $("dailyReview").querySelector("details")?.open;
+    $("dailyReview").innerHTML = !daily ? '<div class="note">毎朝7:45に作成します</div>' : cut < 0 ? `<div class="review">${reviewMarkdown(daily)}</div>` :
+      `<div class="review">${reviewMarkdown(daily.slice(0, cut))}</div><details class="plain"${wasOpen ? " open" : ""}><summary>枠ごとの内訳</summary><div class="review">${reviewMarkdown(daily.slice(cut))}</div></details>`;
     const fx = f.fx_reviews || [], fxOne = (x) => `<div class="review">${reviewMarkdown(x.text.replace(/^FX反省会.*\n/gm, "").replace(/^(判定|原因|ニュース|決済後|これまで)：/gm, "**$1**："))}</div><div class="note">${esc(jst(x.updated_at))} 作成</div>`;
     $("fxReviews").innerHTML = fx.length ? fxOne(fx[0]) + (fx.length > 1 ? `<details class="plain"><summary>これまでの反省会（${fx.length - 1}回分）</summary>${fx.slice(1).map(fxOne).join("")}</details>` : "") +
-      '<div class="note">FXの決済から1時間後にClaude Opus 5.6が単独で振り返ります。設定は変わりません。</div>' : '<div class="note">まだありません（FXの決済から1時間後に作成）</div>';
+      "" : '<div class="note">FXの決済から1時間後に作成します</div>';
     renderEvents(f.events || []);
     renderHealth(f);
     renderAiUsage(f.ai_usage);
@@ -1276,14 +1296,13 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
     const cell = (v) => v == null ? '<td class="zero">—</td>' : Math.round(v) === 0 ? '<td class="zero">0</td>' : `<td class="${cls(v)}">${shortYen(v)}</td>`;
     // The Monday-night leg has no mark while held; a zero there would read as "no trade".
     const unmarked = (x) => x.k === "mnight" && feed.lanes?.saxo_jp225_monday_night?.status === "OK";
-    const line = (x, c = "") => `<tr class="${c}"><td><button type="button" data-lane="${x.k}" aria-label="${x.name}の日ごとの損益を見る">${x.name}</button></td>${unmarked(x) ? '<td class="zero">保有中</td>' : cell(x.today)}${cell(x.month)}${cell(x.all)}</tr>`;
+    const line = (x, c = "") => `<tr class="${c}" data-lane="${x.k}"><td><button type="button" aria-label="${x.name}の日ごとの損益を見る">${x.name}</button></td>${unmarked(x) ? '<td class="zero">保有中</td>' : cell(x.today)}${cell(x.month)}${cell(x.all)}</tr>`;
     const head = `<thead><tr><th>戦略</th><th>${Number(last.slice(5, 7))}/${Number(last.slice(8))}</th><th>今月</th><th>累計</th></tr></thead>`;
     const main = rows.filter((x) => x.k !== "all" && !other.has(x.k)), live = main.filter((x) => x.moved).sort((a, b) => b.month - a.month);
     const quiet = main.filter((x) => !x.moved).sort((a, b) => (b.all || 0) - (a.all || 0));
     const wasOpen = el.querySelector("details")?.open;
     el.innerHTML = `<table class="board">${head}<tbody>${live.map((x) => line(x)).join("")}${["disc", "saxo_gap", "gap"].map((k) => line(rows.find((x) => x.k === k), "other")).join("")}${line({ ...total, name: "合計" }, "sum")}</tbody></table>` +
-      (quiet.length ? `<details class="plain"${wasOpen ? " open" : ""}><summary>2週間動きのない戦略 ${quiet.length}件（累計 ${signed(quiet.reduce((a, x) => a + (x.all || 0), 0))}）</summary><table class="board">${head}<tbody>${quiet.map((x) => line(x)).join("")}</tbody></table></details>` : "") +
-      '<div class="note">入出金を除く円の損益。戦略名をタップすると日ごとの損益に切り替わります。</div>';
+      (quiet.length ? `<details class="plain"${wasOpen ? " open" : ""}><summary>2週間動きのない戦略 ${quiet.length}件（累計 ${signed(quiet.reduce((a, x) => a + (x.all || 0), 0))}）</summary><table class="board">${head}<tbody>${quiet.map((x) => line(x)).join("")}</tbody></table></details>` : "") +"";
     el.onclick = (e) => { const b = e.target.closest("[data-lane]"); if (!b) return;
       calLane = b.dataset.lane; drawCalendar(); $("calCard").scrollIntoView({ block: "start" }); window.scrollBy(0, -80); };
   }
@@ -1709,6 +1728,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
 
   const number = (v) => Number.isFinite(v) ? v.toLocaleString("ja-JP", { maximumFractionDigits: 4 }) : "—";
   const BLOCKERS = {
+    INTERVENTION_ZONE_LONG_SKIPPED_WATCHING_SHORT: "介入を警戒する水準のため買いは見送り、売りの合図だけ待っています",
     CFD_ACCOUNT_UNFUNDED: "CFD口座が未入金", US_SESSION_CLOSED_NO_ORDERS: "米国市場時間外",
     COMMODITY_SESSION_CLOSED_NO_ORDERS: "商品市場時間外", SAXO_TOKEN_EXPIRED_OR_MISSING_NO_REFRESH: "Saxoの認証切れ（再ログイン待ち）",
     SESSION_NOT_FULL_TRADING_NO_ORDERS: "Saxoの取引セッションが利用できません", UNKNOWN_OUTCOME_BLOCKED: "注文結果の確認待ち",
@@ -1784,13 +1804,13 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
     if (!k || !Array.isArray(k.rows) || !k.rows.length) { el.innerHTML = '<div class="empty">データがありません</div>'; return; }
     const yen = (v) => `<span style="color:${v >= 0 ? "var(--pos,#1a7f37)" : "var(--neg,#c0392b)"}">${v >= 0 ? "+" : ""}${Math.round(v).toLocaleString()}円</span>`;
     el.innerHTML = `<div class="note rk-note">${esc(k.note || "")}</div>
-      ${k.rows.map((r, i) => `<details class="rk-row"><summary>
+      ${((rows) => rows.slice(0, 8).join("") + (rows.length > 8 ? `<details class="item"><summary><span>ほか${rows.length - 8}件</span></summary>${rows.slice(8).join("")}</details>` : ""))(k.rows.map((r, i) => `<details class="rk-row"><summary>
           <span class="rk-no">${i + 1}</span>
           <span class="rk-main"><span class="rk-name">${esc(r.name)}</span>
-            <span class="rk-sub"><span class="pill ${r.kind === "実弾" ? "ok" : "warn"}">${esc(r.kind)}</span>
+            <span class="rk-sub"><span>${r.kind === "紙上" ? "模擬" : r.kind === "実弾" ? "実取引" : esc(r.kind)}</span>
             <span class="rk-status">${r.since ? esc(r.since) + "〜" : ""}${r.n != null ? "　" + esc(r.n) + "回" : ""}</span></span></span>
           <span class="rk-yen">${yen(r.pnl_jpy)}</span></summary>
-        <div class="rk-body"><span class="k">補足</span><span class="v">${esc(r.basis || "—")}</span></div></details>`).join("")}`;
+        <div class="rk-body"><span class="k">補足</span><span class="v">${esc(r.basis || "—")}</span></div></details>`))}`;
   }
 
   function renderRanking(k) {
@@ -2054,9 +2074,16 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
 
   const LANE = { gmo_crypto_trend: ["暗号", "₿"], gmo_basis_arb: ["価格差", "⇄"], saxo_etf_trend: ["旧ETF口座", "S"], saxo_copy: ["TQQQ・金の保有", "S"], saxo_eurjpy_breakout: ["Saxoユーロ円", "B"], gmo_copy: ["GMOコピー", "⧉"], saxo_nikkei_fade: ["Saxo日経", "N"], saxo_usdjpy_fix: ["Saxo仲値", "¥"], saxo_index_canary: ["Saxo夜指数", "I"], saxo_usdjpy_breakout: ["Saxoブレイク", "B"], saxo_jp_200a_fade: ["Saxo 200A", "A"], saxo_jp_stocks: ["Saxo日本株", "J"], saxo_us_crash_rebound: ["SOXX反発", "R"], saxo_jp225_monday_night: ["月曜夜の日経", "N"], saxo_headroom_slot: ["決算後ドリフト", "P"], saxo_fx_canary: ["FXカナリア", "C"], saxo_us_ai_news: ["米国AIニュース", "AI"], saxo_eu_stock_ai_news: ["欧州株AIニュース", "EU"], owner_discretionary: ["裁量枠", "M"] };
   function renderEvents(evs) {
-    const list = evs.filter((e) => !evLane || e.lane === evLane).slice().reverse().slice(0, 60);
+    const lanes = [...new Set(evs.map((e) => e.lane))], hits = evs.filter((e) => evLane ? e.lane === evLane : e.lane !== "gmo_basis_arb" || /CLOSED/.test(e.leg || "") || e.accepted === false || e.known === false || e.outcome_known === false), list = hits.slice().reverse().slice(0, evMax);
+    $("evPick").innerHTML = [["", "すべての戦略"], ...lanes.map((k) => [k, LANE[k]?.[0] || k])].map(([k, n]) => `<option value="${esc(k)}"${k === evLane ? " selected" : ""}>${esc(n)}</option>`).join("");
+    const STEP = { SPOT_BUY: "現物を買い", SPOT_SELL: "現物を売り", LEV_BUY: "レバレッジ買い", LEV_SELL: "レバレッジ売り", LEV_CLOSE: "レバレッジを決済", LEV_CLOSE_RECONCILED: "レバレッジの決済を確認",
+      SPOT: "現物", SPIKE_OPEN: "急騰追随 新規", SPIKE_CLOSE: "急騰追随 決済", OVERLAY_OPEN: "上乗せ 新規", OVERLAY_CLOSE: "上乗せ 決済", OPEN: "新規", CLOSE: "決済",
+      RECONCILED_GONE: "建玉の消失を確認", ADOPTED_UNOWNED_POSITION: "持ち主不明の建玉を引き継ぎ" };
+    const SIDE = { BUY: "買い", SELL: "売り" }, sideJa = (x) => SIDE[String(x || "").toUpperCase()] || x || "";
+    const dayOf = (t) => new Date(t).toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", weekday: "short" });
+    let shown = "";
     $("events").innerHTML = list.map((e) => {
-      const [ln, ic] = LANE[e.lane] || [e.lane, "•"];
+      const ln = LANE[e.lane]?.[0] || e.lane;
       const tracked = ["saxo_nikkei_fade", "saxo_usdjpy_fix"].includes(e.lane) && ["OPEN", "CLOSE"].includes(e.op);
       const what = tracked ? e.op : e.leg || e.op || e.kind || "";
       const sym = e.symbol || e.coin || e.contract || (e.lane === "saxo_nikkei_fade" ? "JP225" : e.lane === "saxo_usdjpy_fix" ? "USDJPY" : "");
@@ -2069,12 +2096,14 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
         : e.lane === "gmo_copy" && what === "OPEN_BUDGET_RECHECK_BLOCKED" ? "予算超過で見送り（未発注）"
         : e.lane === "gmo_copy" && what === "OPEN_MARGIN_RECHECK_BLOCKED" ? "証拠金不足で見送り（未発注）"
         : tracked ? action + (e.fill_matched ? "約定" : e.accepted ? "注文受付" : "注文・要確認") +
-          ` ${e.side || ""} ${e.amount ?? ""}` + (e.booked_jpy != null ? "（記帳額）" : pnl != null ? "（推定）" : "")
+          ` ${sideJa(e.side)} ${e.amount ?? ""}` + (e.booked_jpy == null && pnl != null ? "（推定）" : "")
         : /CLOSED/.test(what) || (what === "CLOSE" && ["gmo_copy", "saxo_copy"].includes(e.lane)) ? "決済"
-        : `${what} ${e.side || ""} ${e.size ?? e.amount ?? ""}`;
-      return `<div class="ev"><div class="ic">${ic}</div><div><div>${esc(ln)} ・ ${esc(sym)}${tracked && e.leg ? " " + esc(e.leg) : ""} ・ <span class="${failed ? "neg" : ""}">${esc(desc)}</span></div><div class="sub">${jst(e.at)}${e.est_pnl_bps != null ? ` ・ ${e.est_pnl_bps}bp` : ""}</div></div><div class="amt">${amt}</div></div>`;
+        : `${STEP[what.replace(/^COV_/, "")] || what} ${sideJa(e.side)} ${e.size ?? e.amount ?? ""}`;
+      const day = dayOf(e.at), head = day === shown ? "" : `<div class="ev-day">${esc(shown = day)}</div>`, clock = new Date(e.at).toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" });
+      return `${head}<div class="ev"><div>${esc(ln)}　${esc(sym)}${tracked && e.leg ? " " + esc(e.leg) : ""}<div class="sub"><span class="${failed ? "neg" : ""}">${esc(desc)}</span>　${clock}</div></div><div class="amt">${amt}</div></div>`;
     }).join("") || '<div class="empty">配信された最近の範囲に該当取引がありません</div>';
-    $("events").insertAdjacentHTML("afterbegin", `<div class="note">各台帳の末尾300行を配信（裁量は全記録）。配信 ${evs.length}件のうち、この絞込みで最新${list.length}件を表示。過去の全取引数ではありません。</div>`);
+    if (hits.length > list.length) $("events").insertAdjacentHTML("beforeend", '<button class="btn" id="evMore">さらに表示</button>');
+    if ($("evMore")) $("evMore").onclick = () => { evMax += 40; renderEvents(evs); };
   }
 
   function renderAiUsage(u) {
@@ -2091,44 +2120,51 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
       const reset = Number.isFinite(w.resets_at) ? w.resets_at : null, rem = reset ? left(reset) : null, stale = reset && !rem;
       const pct = w.used_percent, cls = stale ? "warn" : pct >= 90 ? "bad" : pct >= 70 ? "warn" : "ok";
       const color = cls === "bad" ? "var(--neg)" : cls === "warn" ? "var(--warn)" : "var(--pos)";
-      const actSub = act ? ` ・ ${act.calls}回 / 出力${fmtTok(act.output_tokens)}` : "";
-      const sub = (stale ? "リセット予定時刻を経過・再取得待ち" : `リセットまで ${rem ?? "不明"}${reset ? "（" + jst(reset * 1000) + "）" : ""}`) + actSub;
-      return `<div class="hrow"><div style="flex:1;min-width:0">${label}<div class="track" style="height:6px;margin:5px 0;background:var(--panel2);border-radius:6px;overflow:hidden"><div style="width:${stale ? 0 : 100-pct}%;height:100%;background:${color}"></div></div><div class="sub muted" style="font-size:11px">${stale ? "" : "使用 " + pct.toFixed(0) + "% ・ "}${sub} ・ 観測 ${jst(seenAt)}</div></div><span class="pill ${cls}">${stale ? "未確認" : "残り " + (100-pct).toFixed(0) + "%"}</span></div>`;
+            const old = ageMin(seenAt) > 180 ? `（${jst(seenAt)}時点）` : "";
+      const sub = (stale ? "回復の時刻を過ぎました。取得し直しています" : rem ? `${jst(reset * 1000)}に回復（あと${rem}）` : "回復の時刻は不明") + old;
+      return `<div class="hrow"><div style="flex:1;min-width:0">${label}<div class="track" style="height:6px;margin:5px 0;background:var(--panel2);border-radius:6px;overflow:hidden"><div style="width:${stale ? 0 : 100-pct}%;height:100%;background:${color}"></div></div><div class="sub muted" style="font-size:11px">${sub}</div></div><span class="pill ${cls}">${stale ? "未確認" : "残り " + (100-pct).toFixed(0) + "%"}</span></div>`;
     };
     const cl = u?.claude || {}, ag = u?.antigravity || {}, cx = u?.codex || {}, win = (m) => m >= 1440 ? `${Math.round(m / 1440)}日` : `${Math.round(m / 60)}時間`;
     const clRows = row("Claude 5時間枠", cl.five_hour, cl.observed_at, cl.activity?.five_hour) + row("Claude 7日枠", cl.seven_day, cl.observed_at, cl.activity?.seven_day);
     const agRows = ag.limits ? row("Neon（Gemini）5時間枠", ag.limits.five_hour, ag.limits_observed_at, ag.five_hour) + row("Neon（Gemini）週の枠", ag.limits.seven_day, ag.limits_observed_at, ag.seven_day)
       : actRow("Antigravity 5時間（活動量）", ag.five_hour, ag.observed_at) + actRow("Antigravity 7日（活動量）", ag.seven_day, ag.observed_at);
     const cxRows = [cx.primary, cx.secondary].filter(Boolean).map((w, i) => row(`Codex ${w.window_minutes ? win(w.window_minutes) + "枠" : i ? "副枠" : "主枠"}`, w, cx.observed_at)).join("") || row("Codex", null);
-    const credit = cx.credit_balance != null ? `<div class="hrow"><div>Codex 追加クレジット<div class="sub muted" style="font-size:11px">残高</div></div><span class="pill ok">${cx.credit_balance.toLocaleString("ja-JP")}</span></div>` : "";
-    const rc = cx.reset_credits, resets = rc ? `<div class="hrow"><div>Codex 完全リセット権<div class="sub muted" style="font-size:11px">${(rc.credits || []).map(c => "期限 " + jst(c.expires_at * 1000) + (left(c.expires_at) ? "（あと" + left(c.expires_at) + "）" : "")).join(" ／ ") || "期限情報なし"} ・ 使うかはオーナー判断</div></div><span class="pill ${rc.available ? "ok" : "warn"}">${rc.available}回</span></div>` : "";
-    const note = `<div class="sub muted" style="font-size:11px;margin-top:6px">Claude は claude -p /usage （トークン消費なし）で1時間ごとに枠％を取得。Neon（Gemini）は agy usage の使用率（1時間ごと）。Codex は最後の作業時点の値。</div>`;
-    $("aiUsage").innerHTML = cxRows + credit + resets + clRows + agRows + note;
+    const credit = cx.credit_balance ? `<div class="hrow"><div>Codex 追加クレジット<div class="sub muted" style="font-size:11px">残高</div></div><span class="pill ok">${cx.credit_balance.toLocaleString("ja-JP")}</span></div>` : "";
+    const rc = cx.reset_credits, resets = rc?.available ? `<div class="hrow"><div>Codex 完全リセット権<div class="sub muted" style="font-size:11px">${(rc.credits || []).map(c => "期限 " + jst(c.expires_at * 1000) + (left(c.expires_at) ? "（あと" + left(c.expires_at) + "）" : "")).join(" ／ ") || "期限は不明"}</div></div><span class="pill ${rc.available ? "ok" : "warn"}">${rc.available}回</span></div>` : "";
+    $("aiUsage").innerHTML = cxRows + credit + resets + clRows + agRows;
   }
 
   function renderHealth(f) {
     const L = f.lanes, rows = Object.entries(L).map(([key, lane]) => [LANE[key]?.[0] || key, lane, key === "saxo_etf_trend" || key === "gmo_crypto_trend" ? 45 : 15]);
     const wd = f.watchdog || {}, wdFail = Object.entries(wd.failing || {});
-    const wdRow = `<div class="hrow"><div>見張り役（5分ごと）<div class="sub muted" style="font-size:11px">${wd.generated_at ? esc(wdFail.map(([k, v]) => k + ": " + v).join(" / ") || "ネットワーク・ジョブ・証拠金・disk すべて正常") + " ・ " + jst(wd.generated_at) : "未取得"}</div></div><span class="pill ${!wd.generated_at ? "warn" : wdFail.length ? "bad" : "ok"}">${!wd.generated_at ? "—" : wdFail.length ? wdFail.length + "件 異常" : "正常"}</span></div>`;
+    const wdRow = `<div class="hrow"><div>見張り役（5分ごと）<div class="sub muted" style="font-size:11px">${wd.generated_at ? esc(wdFail.map(([k, v]) => k + ": " + v).join(" / ") || "通信、定期処理、証拠金、空き容量に異常なし") : "未取得"}</div></div><span class="pill ${!wd.generated_at ? "warn" : wdFail.length ? "bad" : "ok"}">${!wd.generated_at ? "—" : wdFail.length ? wdFail.length + "件 異常" : "正常"}</span></div>`;
     const mac = f.mac || {}, gb = (v) => (v / 1024 ** 3).toFixed(v >= 1024 ** 4 ? 0 : 1) + "GB";
     const macAge = ageMin(mac.sampled_at), macKnown = Number.isFinite(macAge) && macAge >= 0 && (mac.disk || mac.cpu || mac.memory);
     const freePct = mac.disk ? mac.disk.free / mac.disk.total * 100 : null, loadR = mac.cpu ? mac.cpu.load1 / mac.cpu.cores : null, memPct = mac.memory ? mac.memory.used / mac.memory.total * 100 : null;
     const macBad = (freePct != null && freePct < 10) || (loadR != null && loadR > 2) || (memPct != null && memPct > 95);
     const macWarn = (freePct != null && freePct < 20) || (loadR != null && loadR > 1) || (memPct != null && memPct > 85) || macAge > 20;
     const macRow = `<div class="hrow"><div>このMac<div class="sub muted" style="font-size:11px">${macKnown ? `空き ${mac.disk ? gb(mac.disk.free) + `(${freePct.toFixed(0)}%)` : "—"} ・ 負荷 ${mac.cpu ? mac.cpu.load1.toFixed(1) + `/${mac.cpu.cores}コア` : "—"} ・ メモリ ${memPct == null ? "—" : memPct.toFixed(0) + "%(概算)"} ・ ${jst(mac.sampled_at)}` : "未取得"}</div></div><span class="pill ${!macKnown ? "warn" : macBad ? "bad" : macWarn ? "warn" : "ok"}">${!macKnown ? "—" : macBad ? "要確認" : macWarn ? "注意" : "正常"}</span></div>`;
-    $("health").innerHTML = wdRow + (wd.intentional_stops?.length ? `<div class="note">意図的停止：${wd.intentional_stops.map(x => esc(x.reason)).filter((x,i,a) => a.indexOf(x) === i).join(" ／ ")}</div>` : "") + macRow + rows.map(([name, l, maxAge]) => {
+    const wasOpen = new Set(Array.from($("health").querySelectorAll("details[open]"), (d) => d.dataset.k));
+    $("health").innerHTML = wdRow + (wd.intentional_stops?.length ? `<div class="note">止めている枠：${wd.intentional_stops.map(x => esc(x.reason)).filter((x,i,a) => a.indexOf(x) === i).join(" ／ ")}</div>` : "") + macRow + rows.map(([name, l, maxAge]) => {
       l = l || {};
-      const age = ageMin(l.updated_at || l.generated_at), state = laneState(l);
+      const age = ageMin(l.updated_at || l.generated_at), base = laneState(l), state = base[0] !== "ok" || age <= maxAge ? base : ["warn", age > 10080 ? "停止" : "報告が古い"];
       const blockers = [...(l.blockers || []), ...(l.entry_blockers || [])];
-      return `<div class="hrow"><div>${esc(name)}<div class="sub muted" style="font-size:11px">${esc(l.stop_reason || blockers.map(blockerText).join(" / "))}<br>報告 ${jst(l.updated_at || l.generated_at)}${age > maxAge ? "・古い報告" : ""}</div></div><span class="pill ${state[0]}">${state[1]}</span></div>`;
+      return `<div class="hrow"><div>${esc(name)}<div class="sub muted" style="font-size:11px">${esc(l.stop_reason || blockers.map(blockerText).join(" / "))}${age > maxAge ? `${l.stop_reason || blockers.length ? "<br>" : ""}最後の報告 ${jst(l.updated_at || l.generated_at)}` : ""}</div></div><span class="pill ${state[0]}">${state[1]}</span></div>`;
     }).join("") + [["copy", "コピーシグナル収集", 20], ["xex", "取引所間価格収集", 5], ["fx_sentiment", "FXセンチメント収集", 40]].map(([key, name, limit]) => {
       const c = f.collectors?.[key] || {}, age = ageMin(c.generated_at);
       const known = Number.isFinite(age) && age >= 0;
       const fresh = known && age <= limit;
       const state = !known ? ["warn", "未取得"] : !fresh ? ["warn", "更新遅延"] : c.status === "OK" ? ["ok", "最新"] : ["bad", "要確認"];
       const count = c.pool != null ? `プール ${c.pool}人` : c.n_symbols != null ? `${c.n_symbols}銘柄` : "";
-      return `<div class="hrow" data-collector="${key}"><div>${name}<div class="sub muted" style="font-size:11px">${esc(count)} ・ ${known ? Math.round(age) + "分前" : "未取得"}（基準${limit}分）<br>${jst(c.generated_at)} ・ ${esc(c.status || "NO_DATA")}</div></div><span class="pill ${state[0]}">${state[1]}</span></div>`;
+      return `<div class="hrow"><div>${name}<div class="sub muted" style="font-size:11px">${count ? esc(count) + "、" : ""}${known ? Math.round(age) + "分前" : "未取得"}</div></div><span class="pill ${state[0]}">${state[1]}</span></div>`;
     }).join("");
+    // Anything that needs a look stays on top; healthy and deliberately stopped rows fold away.
+    const box = $("health"), all = Array.from(box.querySelectorAll(":scope > .hrow")), kind = (r) => { const p = r.querySelector(".pill"); return p.textContent === "停止" ? "off" : p.classList.contains("ok") || p.className.trim() === "pill" ? "fine" : "look"; };
+    const groups = { look: [], fine: [], off: [] }, notes = Array.from(box.querySelectorAll(":scope > .note"));
+    all.forEach((r) => groups[kind(r)].push(r));
+    const fold = (k, title, items) => { if (!items.length) return ""; const d = document.createElement("details"); d.className = "item"; d.dataset.k = k; d.open = wasOpen.has(k); d.innerHTML = `<summary><span>${title} ${items.filter((x) => x.matches(".hrow")).length}件</span></summary>`; d.append(...items); return d; };
+    const top = document.createElement("div"); top.style.cssText = "font-size:18px;font-weight:700"; top.className = groups.look.length ? "warn" : ""; top.textContent = groups.look.length ? `確認が必要 ${groups.look.length}件` : "すべて正常";
+    box.replaceChildren(top, ...groups.look, fold("fine", "正常", groups.fine), fold("off", "停止中", [...groups.off, ...(groups.off.length ? notes : [])]));
   }
 
   setupFolds();
@@ -2153,7 +2189,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
     });
     expandPages(false);
     if (more.classList.contains("on") && more.offsetWidth) more.focus({preventScroll:true});
-    try { localStorage.setItem("obsPage", p); } catch (e) {}
+    try { localStorage.setItem("obsPage", p); history.replaceState(null, "", "#" + p); } catch (e) {}
     window.dispatchEvent(new Event("resize"));
     const nav = $("pageTabs"); if (nav && window.scrollY > 0 && nav.getBoundingClientRect().top <= 80) nav.scrollIntoView({ block: "start" });
   };
@@ -2257,7 +2293,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
     });
     document.addEventListener("touchcancel", () => { if (g?.on) finish(false); else g = null; });
   })();
-  try { const sp = location.hash==="#ai" ? "ai" : localStorage.getItem("obsPage"); if (sp && document.getElementById("page-" + sp)) showPage(sp); } catch (e) {}
+  try { const h = location.hash.slice(1), sp = pages.querySelector(`[data-p="${CSS.escape(h)}"]`) ? h : localStorage.getItem("obsPage"); if (sp && document.getElementById("page-" + sp)) showPage(sp); } catch (e) {}
   document.querySelectorAll("#calMode button").forEach((b) => b.onclick = () => {
     calMode = b.dataset.m; document.querySelectorAll("#calMode button").forEach((x) => x.classList.toggle("on", x === b)); drawCalendar();
   });
@@ -2277,10 +2313,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
       if (feed) drawPnlChart();
     };
   });
-  document.querySelectorAll("#evTabs button").forEach((b) => b.onclick = () => {
-    document.querySelectorAll("#evTabs button").forEach((x) => x.classList.toggle("on", x === b));
-    evLane = b.dataset.l; if (feed) renderEvents(feed.events || []);
-  });
+  $("evPick").onchange = (e) => { evLane = e.target.value; evMax = 20; if (feed) renderEvents(feed.events || []); };
   const dlg = $("settings");
   $("settingsBtn").onclick = () => { const c = cfg(); $("sToken").value = c.token; $("sRepo").value = c.repo; $("sBranch").value = c.branch; dlg.showModal(); };
   $("sCancel").onclick = () => dlg.close();
