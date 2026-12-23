@@ -690,7 +690,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
         return `<p><b>${esc(r.group)} ・ ${esc(r.model)}</b><br>${esc(p.reason||"理由の記録なし")}</p>`;
       }).join("");
       const tag=({raise:"上方修正後の反落",cut:"RH型・見通し引下げ",sec_rank:"SEC順位売り",neon:"Web Neon"})[x.tag] || (m==="US"?"米国AI株":"欧州AI株");
-      const reason=x.tag==="raise"&&x.move!=null?`寄りから15分で${esc(x.move)}%。下落幅が条件を満たしたため反落売り。`:"";
+      const reason=x.tag==="raise"&&x.move!=null?`寄りから15分で${esc(x.move)}%。下落幅が条件を満たしたため反落売り。`:(x.why||[]).map(w=>`<p><b>${esc(w.model)}の選定理由（原文）</b><br>${esc(w.reason)}</p>`).join("");
       return detail(m+x.day+x.ticker,`<span class="selRow"><span><b>${esc(x.ticker)}</b>　${side(x.side)} ${esc(x.qty)}株<small>${tag} ・ ${m==="US"?"$":"€"}${esc(x.entry??"—")}</small></span><span>${cash(est!=null?x.estimate:x.broker)}<small>理由を表示</small></span></span>`,
         `${reason}<div>口座評価 ${cash(x.broker)}${x.estimate!=null?" ・ 参考 "+cash(x.estimate)+"  "+stamp(x.asof):""}</div>${why?"同じ方向を選んだAI（採用元とは限りません）"+why:reason?"":"選定理由の記録なし"}`);
     };
@@ -705,7 +705,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
       <div class="selTotal">${held.length?cash(ref?est:broker):unresolved?"照合中":"保有なし"}</div>
       <div class="note">${stale?"前回記録 ・ ":""}${stamp(at)}${ref?" ・ Yahoo最終値 × 発注時為替、費用前":held.length?" ・ 最大約15分遅延":""}</div>
       ${ref?`<div class="note">Saxo評価 ${cash(broker)} ・ 約15分遅延あり（取得 ${stamp(d.watch)}）</div>`:""}
-      ${live.map(m=>m.held.map(x=>holding(m.market,x)).join("")+(m.pending.length?`<p>注文状態確認中 ・ ${esc(m.pending.join(" / "))}</p>`:"")+(m.settling.length?`<p class="note">${markets[m.market]}株 ・ 損益照合待ち　${esc(m.settling.join(" / "))}</p>`:"")).join("")}</section>
+      ${live.map(m=>m.held.map(x=>holding(m.market,x)).join("")+(m.pending.length?`<p>注文状態確認中 ・ ${esc(m.pending.join(" / "))}</p>`:"")+(m.settling.length?`<p class="note">${markets[m.market]}株 ・ 損益照合待ち　${esc(m.settling.join(" / "))}</p>${m.settling_estimates?.length?`<div class="note">照合待ちの値差 ・ 費用前、発注時為替で概算${Number.isFinite(m.settling_gross)?"　計 "+cash(m.settling_gross):"（一部のみ）"}<br>${m.settling_estimates.map(x=>esc(x.ticker)+" "+cash(x.yen)).join(" / ")}</div>${Number.isFinite(m.settling_net_estimate)?`<div class="note">照合待ちの計上見込　${cash(m.settling_net_estimate)} ・ 決済直前の為替、各値差の絶対額の1%を控除した推定</div>`:""}`:""}`:"")).join("")}</section>
       <h2>これまでの確定損益</h2><section class="card"><div class="selRow"><b>米欧株 合計</b>${cash(live.length===2?sum(live,"total"):null)}</div>${settled}<div class="note">Saxoの確定台帳ベース。含み損益・照合待ちは除外。市場をタップで直近の内訳。</div></section>
       <h2>AI別ランキング　<span class="selBadge sim">ペーパー</span></h2>
       <section class="card selPaper"><div id="selBoard"></div></section>`;
@@ -724,7 +724,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
             const n=value(r), rank=n==null?"–":1+list.filter(o=>value(o)!=null&&value(o)>n).length;
             const status=r.status==="missing"?"欠測":r.status==="abstain"?"見送り":r.latest!=null?"採点済":r.estimate!=null?"途中":"未採点";
             const tick=r.picks.map(p=>p.ticker+(p.side==="LONG"?"買":"売")).join("　");
-            return detail(market+group+r.model,`<span class="selRow"><span><b>${rank}　${esc(r.model)}</b><small>${esc(tick||status)}</small></span><span>${cash(n)}<small>${mode==="now"?(r.day===day?status:"別日"):`${r.days}日中${r.wins}勝`}</small></span></span>`,
+            return detail(market+group+r.model,`<span class="selRow"><span><b>${rank}　${esc(r.model)}</b><small>${esc(tick||r.missing_reason||status)}</small></span><span>${cash(n)}<small>${mode==="now"?(r.day===day?status:"別日"):`${r.days}日中${r.wins}勝`}</small></span></span>`,
               `累計 ${cash(r.total)} ・ ${r.days}日中${r.wins}勝<br>${span(r.start,r.end)}<p>${esc(r.day)} ・ ${status} ${r.asof?stamp(r.asof):""}</p>`+
               r.picks.map(p=>`<p><b>${esc(p.ticker)}　${side(p.side)}</b><br>${esc(p.reason||"理由の記録なし")}</p>`).join(""));
           }).join("");
