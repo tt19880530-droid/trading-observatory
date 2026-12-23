@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trading Observatory</title>
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261223190000">
+<meta name="build" content="20261223193000">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
@@ -245,6 +245,48 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
 .board .zero{color:var(--muted);font-weight:400}
 .cal-pick{width:100%;margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-size:16px}
 .alert{border:1px solid var(--warn);border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:13px}
+/* Liquid glass. Rim and frost recipe adapted from GANSGX/liquid-glass-css (MIT, github.com/GANSGX/liquid-glass-css).
+   Real blur is kept for controls that float over content; cards only borrow the rim, so long pages stay fast and readable. */
+:root{--glass:rgba(28,38,54,.46);--glass-card:rgba(22,30,44,.58);--glass-pill:rgba(255,255,255,.13);--rim-a:rgba(255,255,255,.42);--rim-b:rgba(255,255,255,.07);--rim-c:rgba(255,255,255,.2);
+  --hair:rgba(255,255,255,.09);--drop:rgba(0,0,0,.38);--glow1:rgba(45,160,180,.42);--glow2:rgba(118,92,224,.4);--glow3:rgba(40,108,210,.38);--spring:cubic-bezier(.3,1.35,.45,1)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--glass:rgba(255,255,255,.58);--glass-card:rgba(255,255,255,.7);--glass-pill:rgba(255,255,255,.85);--rim-a:#fff;--rim-b:rgba(255,255,255,.35);--rim-c:rgba(255,255,255,.9);
+  --hair:rgba(20,40,70,.1);--drop:rgba(40,60,100,.18);--glow1:rgba(80,200,205,.4);--glow2:rgba(160,140,250,.36);--glow3:rgba(110,170,250,.4)}}
+:root[data-theme="light"]{--glass:rgba(255,255,255,.58);--glass-card:rgba(255,255,255,.7);--glass-pill:rgba(255,255,255,.85);--rim-a:#fff;--rim-b:rgba(255,255,255,.35);--rim-c:rgba(255,255,255,.9);
+  --hair:rgba(20,40,70,.1);--drop:rgba(40,60,100,.18);--glow1:rgba(80,200,205,.4);--glow2:rgba(160,140,250,.36);--glow3:rgba(110,170,250,.4)}
+body{background:none}
+body::before{content:"";position:fixed;inset:-10vh 0;z-index:-1;pointer-events:none;background:radial-gradient(80vmax 60vmax at 0 8%,var(--glow1),transparent 62%),radial-gradient(75vmax 60vmax at 105% 42%,var(--glow2),transparent 60%),radial-gradient(80vmax 60vmax at 15% 105%,var(--glow3),transparent 62%),var(--bg)}
+.card,.btn{position:relative}
+.card{background:var(--glass-card);border-color:var(--hair);border-radius:24px;box-shadow:0 10px 30px -14px var(--drop)}
+.card::before,.btn::before,.pagetabs::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(150deg,var(--rim-a),var(--rim-b) 28%,transparent 55%,var(--rim-c));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.card .card::before,.fold .fold::before{content:none}
+.fold .fold{box-shadow:none}
+.btn,.pagetabs{background:var(--glass);border:1px solid var(--hair);-webkit-backdrop-filter:blur(18px) saturate(1.8) brightness(1.06);backdrop-filter:blur(18px) saturate(1.8) brightness(1.06);box-shadow:0 8px 24px -8px var(--drop),inset 0 1px 0 var(--rim-b)}
+.btn{border-radius:999px;padding:8px 14px;transition:transform .3s var(--spring)}
+header .btn{padding:8px 14px}
+.btn:active{transform:scale(1.06)}
+.card .btn{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--glass-pill)}
+.btn.primary{background:var(--accent)}
+.card .tabs{background:var(--hair);border-radius:999px}
+.card .tabs button{border-radius:999px}
+.card .tabs button.on{background:var(--glass-pill);box-shadow:inset 0 1px 0 var(--rim-b),0 2px 8px -3px var(--drop)}
+.cal-pick{background-color:var(--hair);border-color:var(--hair);border-radius:16px}
+.cal .c{border-radius:12px}
+.tip{background:var(--panel2);border-radius:14px}
+dialog{background:var(--panel);border-color:var(--hair);border-radius:28px}
+dialog::backdrop{background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.pagetabs{border-radius:999px}
+.pagetabs button{position:relative;z-index:1;border-radius:999px;color:color-mix(in srgb,var(--text) 78%,transparent)}
+.pagetabs button.on{background:none;box-shadow:none}
+.pagetabs .thumb{position:absolute;left:0;top:0;border-radius:999px;background:var(--glass-pill);box-shadow:inset 0 1px 0 var(--rim-a),inset 0 -1px 0 var(--rim-b),0 4px 14px -4px var(--drop);pointer-events:none}
+.pagetabs .thumb.go{transition:transform .45s var(--spring),width .45s var(--spring),height .3s ease}
+@media(max-width:850px){
+  .pagetabs{position:fixed;top:auto;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,calc(env(safe-area-inset-bottom) - 6px));width:auto;max-width:none;margin:0;padding:5px;z-index:20;border-radius:30px}
+  .pagetabs button{min-height:48px}
+  .pagetabs #morePages~button{order:-1}
+  .wrap{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-transparency:reduce){:root{--glass:var(--panel)!important;--glass-card:var(--panel)!important}.btn,.pagetabs{-webkit-backdrop-filter:none;backdrop-filter:none}body::before{background:var(--bg)}}
+@media(prefers-reduced-motion:reduce){.btn,.pagetabs .thumb.go{transition:none}}
 </style>
 </head>
 <body>
@@ -256,6 +298,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
 
   <div id="alerts"></div>
   <nav class="tabs pagetabs" id="pageTabs" aria-label="表示切替">
+    <i class="thumb" aria-hidden="true"></i>
     <button data-p="overview" class="on" aria-current="page">概要</button>
     <button data-p="orders">注文履歴</button>
     <button data-p="review">振り返り</button>
@@ -2147,7 +2190,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
     const wasOpen = new Set(Array.from($("health").querySelectorAll("details[open]"), (d) => d.dataset.k));
     $("health").innerHTML = wdRow + (wd.intentional_stops?.length ? `<div class="note">止めている枠：${wd.intentional_stops.map(x => esc(x.reason)).filter((x,i,a) => a.indexOf(x) === i).join(" ／ ")}</div>` : "") + macRow + rows.map(([name, l, maxAge]) => {
       l = l || {};
-      const age = ageMin(l.updated_at || l.generated_at), base = laneState(l), state = base[0] !== "ok" || age <= maxAge ? base : ["warn", age > 10080 ? "停止" : "報告が古い"];
+      const age = ageMin(l.updated_at || l.generated_at) - Math.max(0, ageMin(f.generated_at)), base = laneState(l), state = base[0] !== "ok" || age <= maxAge ? base : ["warn", age > 10080 ? "停止" : "報告が古い"];
       const blockers = [...(l.blockers || []), ...(l.entry_blockers || [])];
       return `<div class="hrow"><div>${esc(name)}<div class="sub muted" style="font-size:11px">${esc(l.stop_reason || blockers.map(blockerText).join(" / "))}${age > maxAge ? `${l.stop_reason || blockers.length ? "<br>" : ""}最後の報告 ${jst(l.updated_at || l.generated_at)}` : ""}</div></div><span class="pill ${state[0]}">${state[1]}</span></div>`;
     }).join("") + [["copy", "コピーシグナル収集", 20], ["xex", "取引所間価格収集", 5], ["fx_sentiment", "FXセンチメント収集", 40]].map(([key, name, limit]) => {
@@ -2169,13 +2212,23 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
 
   setupFolds();
   const more = $("morePages"), pages = $("pageTabs");
+  const topEdge = () => getComputedStyle(pages).position === "fixed" ? 8 : pages.getBoundingClientRect().bottom;
+  const moveThumb = (animate) => {
+    const t = pages.querySelector(".thumb"), b = [...pages.querySelectorAll("button.on")].find((x) => x.offsetWidth);
+    t.classList.toggle("go", !!animate && !!t.style.width);
+    if (b) { t.style.width = b.offsetWidth + "px"; t.style.height = b.offsetHeight + "px"; t.style.transform = `translate(${b.offsetLeft}px,${b.offsetTop}px)`; }
+  };
   const expandPages = (open) => {
     pages.classList.toggle("expanded", open);
     more.setAttribute("aria-expanded", String(open));
     const selected = pages.querySelector("#morePages ~ button.on");
     more.classList.toggle("on", !!selected && !open);
     more.textContent = open ? "閉じる" : (selected?.dataset.short || selected?.textContent || "その他") + "⌄";
+    moveThumb(true);
   };
+  window.addEventListener("resize", (e) => { if (e.isTrusted) moveThumb(false); });
+  document.fonts?.ready.then(() => moveThumb(false));
+  document.addEventListener("click", (e) => { if (pages.classList.contains("expanded") && !pages.contains(e.target)) expandPages(false); });
   more.onclick = () => expandPages(!pages.classList.contains("expanded"));
   pages.addEventListener("keydown", e => {
     if (e.key === "Escape" && pages.classList.contains("expanded")) { expandPages(false); more.focus(); }
@@ -2191,7 +2244,9 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
     if (more.classList.contains("on") && more.offsetWidth) more.focus({preventScroll:true});
     try { localStorage.setItem("obsPage", p); history.replaceState(null, "", "#" + p); } catch (e) {}
     window.dispatchEvent(new Event("resize"));
-    const nav = $("pageTabs"); if (nav && window.scrollY > 0 && nav.getBoundingClientRect().top <= 80) nav.scrollIntoView({ block: "start" });
+    const y = $("page-" + p).getBoundingClientRect().top;
+    if (getComputedStyle(pages).position === "fixed") { if (y < 0) window.scrollBy({ top: y - 8, behavior: "instant" }); }
+    else if (window.scrollY > 0 && pages.getBoundingClientRect().top <= 80) pages.scrollIntoView({ block: "start" });
   };
   const checkUpdate = async () => {
     try {
@@ -2236,7 +2291,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
       const z = n.getBoundingClientRect();
       n.style.left = r.left - z.left + "px";
       // 通常表示では先頭の余白がページ外へ出るため、その分を引いて切替時の段差をなくす
-      const bar = pages.getBoundingClientRect().bottom, lead = headTop(n) - z.top;
+      const bar = topEdge(), lead = headTop(n) - z.top;
       n.style.top = (r.top >= bar - 1 ? r.top - lead : bar) - z.top + "px";
       window.dispatchEvent(new Event("resize"));
     };
@@ -2245,7 +2300,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
       let done = false;
       const end = () => {
         if (done) return; done = true;
-        const deep = s.box.top < pages.getBoundingClientRect().bottom - 1;
+        const deep = s.box.top < topEdge() - 1;
         const at = s.next && headTop(s.next);
         clean(s.cur); clean(s.next);
         if (s.next) s.next.hidden = true;
