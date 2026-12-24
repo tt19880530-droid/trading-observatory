@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trading Observatory</title>
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261224195204">
+<meta name="build" content="20261224200929">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
@@ -226,7 +226,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
 .strategy-lamp{--lamp:#53db91;display:inline-flex;align-items:center;gap:6px;vertical-align:middle;white-space:nowrap;margin:2px 0 2px 6px;padding:2px 8px;border-radius:999px;font:600 11px/1.45 var(--sans);letter-spacing:.02em;color:color-mix(in srgb,var(--text) 68%,var(--lamp));background:color-mix(in srgb,var(--lamp) 9%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lamp) 17%,transparent)}
 .strategy-lamp::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--lamp);box-shadow:0 0 7px color-mix(in srgb,var(--lamp) 45%,transparent)}
 .strategy-lamp.holding{--lamp:#38e5ff}
-.strategy-lamp.paper{--lamp:#f7bc60}
+.strategy-lamp.pending,.strategy-lamp.settling,.strategy-lamp.paper{--lamp:#f7bc60}
 .strategy-lamp.stopped{--lamp:#8998aa;color:var(--muted)}
 .strategy-lamp.stopped::before{box-shadow:none}
 .board .strategy-lamp{margin-left:0}
@@ -1457,7 +1457,7 @@ dialog::backdrop{background:#04111f88}
   };
   const eventKeys = { headroom_slot:"slot", us_crash_rebound:"soxx", monday_night:"mnight" };
   const stoppedStrategies = new Set(["legacy","trend","saxo","etfTrend","brk","a200","nvda_day","us_earnings","us500_crash_nextday"]);
-  const lampLabels = {holding:"保有中", active:"稼働中", paper:"紙上検証", stopped:"停止中"};
+  const lampLabels = {holding:"保有中", settling:"精算待ち", pending:"確認中", active:"稼働中", paper:"紙上検証", stopped:"停止中"};
   function openPosition(p) {
     if (!p || typeof p !== "object") return !!Number(p);
     // An order acknowledgement or a leg awaiting reconciliation is not a confirmed holding.
@@ -1474,6 +1474,12 @@ dialog::backdrop{background:#04111f88}
     const anyOpen = rows => Object.values(rows || {}).some(openPosition);
     const market = {ainews:"US", euai:"EU", saxo_jp_web_ai_news:"JP"}[key];
     const selected = market && f?.ai_selection?.live?.find(m => m.market === market);
+    // The evening lane retains a leg after confirmed exit until Saxo books the fills.
+    if (key === "mnight") {
+      if (l.phase === "SETTLING") return "settling";
+      if (l.phase === "HELD") return "holding";
+      if (l.status === "OK" || ["OPEN_ACK","CLOSE_ACK","FLAT","UNSENT"].includes(l.phase)) return "pending";
+    }
     // Only these snapshots define OK as a non-flat book. Nikkei's open record can outlive the position.
     const held = key === "nikkei" && l.units_held != null ? !!l.units_held :
       selected?.held?.length || ["HELD","HOLDING","OPEN"].includes(l.status) || l.phase === "HELD" ||
@@ -1481,7 +1487,7 @@ dialog::backdrop{background:#04111f88}
       openPosition(l.leg) || openPosition(l.open_leg) || l.position_open === true ||
       [l.open_legs,l.legs,l.positions,l.holdings,l.open_forward,l.open_reverse,l.open_covered,
        l.spot_jpy,l.overlay_jpy,l.spike_jpy].some(anyOpen) ||
-      (["jps","mnight","slot","soxx"].includes(key) && l.status === "OK") ||
+      (["jps","slot","soxx"].includes(key) && l.status === "OK") ||
       (key === "index" && !!l.unrealized_pnl_jpy);
     if (held) return "holding";
     if (stoppedStrategies.has(key) || l.stopped_note || l.paused || l.liquidating ||
@@ -1503,7 +1509,7 @@ dialog::backdrop{background:#04111f88}
     }).join("");
   }
 
-  const CAL_LANES = [["all", "全体"], ["copy", "GMOコピー"], ["arb", "価格差"], ["trend", "暗号トレンド"], ["gap", "GMO未配賦差"], ["saxo", "TQQQ・金"], ["legacy", "旧Saxoコピー"], ["saxo_gap", "Saxo未配賦差"], ["nikkei", "Saxo日経"], ["index", "Saxo夜指数"], ["fx", "Saxo仲値"], ["brk", "Saxoブレイク"], ["a200", "Saxo 200A"], ["jps", "Saxo日本株"], ["soxx", "SOXX反発"], ["mnight", "月曜夜の日経"], ["slot", "決算後ドリフト"], ["fxc", "FXカナリア"], ["ainews", "米国AIニュース"], ["euai", "欧州株AIニュース"], ["disc", "裁量枠"]];
+  const CAL_LANES = [["all", "全体"], ["copy", "GMOコピー"], ["arb", "価格差"], ["trend", "暗号トレンド"], ["gap", "GMO未配賦差"], ["saxo", "TQQQ・金"], ["legacy", "旧Saxoコピー"], ["saxo_gap", "Saxo未配賦差"], ["nikkei", "Saxo日経"], ["index", "Saxo夜指数"], ["fx", "Saxo仲値"], ["brk", "Saxoブレイク"], ["a200", "Saxo 200A"], ["jps", "Saxo日本株"], ["soxx", "SOXX反発"], ["mnight", "日経・夕方買い"], ["slot", "決算後ドリフト"], ["fxc", "FXカナリア"], ["ainews", "米国AIニュース"], ["euai", "欧州株AIニュース"], ["disc", "裁量枠"]];
   const dayKey = (t) => new Date(t).toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
   function dailyPnl(f) { return f.daily_pnl || {}; }
   function shortYen(v) {
@@ -1592,8 +1598,8 @@ dialog::backdrop{background:#04111f88}
     const other = new Set(["disc", "gap", "saxo_gap"]), total = rows.find((x) => x.k === "all");
     const cell = (v) => v == null ? '<td class="zero">—</td>' : Math.round(v) === 0 ? '<td class="zero">0</td>' : `<td class="${cls(v)}">${shortYen(v)}</td>`;
     // The Monday-night leg has no mark while held; a zero there would read as "no trade".
-    const unmarked = (x) => x.k === "mnight" && feed.lanes?.saxo_jp225_monday_night?.status === "OK";
-    const line = (x, c = "") => `<tr class="${c}" data-lane="${x.k}"><td><button type="button" aria-label="${x.name}${x.state ? "、" + lampLabels[x.state] : ""}の日ごとの損益を見る"><span><span class="strategy-name">${x.name}</span>${x.state ? statusLamp(x.state) : ""}</span></button></td>${unmarked(x) ? '<td class="zero">保有中</td>' : cell(x.today)}${cell(x.month)}${cell(x.all)}</tr>`;
+    const unmarked = (x) => x.k === "mnight" && ["holding","pending","settling"].includes(x.state);
+    const line = (x, c = "") => `<tr class="${c}" data-lane="${x.k}"><td><button type="button" aria-label="${x.name}${x.state ? "、" + lampLabels[x.state] : ""}の日ごとの損益を見る"><span><span class="strategy-name">${x.name}</span>${x.state ? statusLamp(x.state) : ""}</span></button></td>${unmarked(x) ? '<td class="zero">—</td>' : cell(x.today)}${cell(x.month)}${cell(x.all)}</tr>`;
     const head = `<thead><tr><th>戦略</th><th>${Number(last.slice(5, 7))}/${Number(last.slice(8))}</th><th>今月</th><th>累計</th></tr></thead>`;
     const main = rows.filter((x) => x.k !== "all" && !other.has(x.k)), live = main.filter((x) => x.moved || x.state === "holding").sort((a, b) => b.month - a.month);
     const quiet = main.filter((x) => !x.moved && x.state !== "holding").sort((a, b) => (b.all || 0) - (a.all || 0));
@@ -1646,7 +1652,7 @@ dialog::backdrop{background:#04111f88}
       const states = id === "laneEvents" ? (f.event_lanes?.lanes || []).map(event => eventStatus(event, f)) :
         id === "opsSummary" ? ["ainews","euai","fxc","nikkei"].map(k => strategyStatus(k, null, f)) :
         [strategyStatus(strategy, group ? l || {} : null, f)];
-      const state = ["holding","active","paper","stopped"].find(s => states.includes(s));
+      const state = ["holding","pending","settling","active","paper","stopped"].find(s => states.includes(s));
       d.querySelector(".lamp-slot").innerHTML = state ? statusLamp(state) : "";
       const off = state === "stopped";
       const st = l ? laneState(l) : null, pill = d.querySelector(".pill"), hint = d.querySelector(".hint");
@@ -1762,7 +1768,7 @@ dialog::backdrop{background:#04111f88}
     ["bench_sp500", "比較：同じお金をS&P500（円）", "var(--muted)"], ["bench_nikkei", "比較：同じお金を日経平均", "var(--k-nikkei)"],
     ["gmo_copy", "GMOコピー", "var(--k-copy)"], ["gmo_basis_arb", "価格差", "var(--k-arb)"],
     ["saxo_copy_legacy", "旧Saxoコピー（11/3まで）", "var(--k-saxo)"], ["saxo_copy", "TQQQ・金の保有（11/3〜）", "var(--accent)"], ["saxo_nikkei_fade", "Saxo日経（推定＋含み）", "var(--k-nikkei)"],
-    ["saxo_usdjpy_fix", "Saxo仲値（口座増減の推定）", "var(--k-fx)"], ["saxo_index_canary", "Saxo夜指数（推定＋含み）", "var(--k-trend2)"], ["saxo_usdjpy_breakout", "Saxoブレイク（推定＋含み）", "var(--k-fx)"], ["saxo_jp_200a_fade", "Saxo 200A（確定＋含み・11/13〜）", "var(--k-nikkei)"], ["saxo_jp_stocks", "Saxo日本株（Saxo確定・11/12〜）", "var(--k-saxo)"], ["saxo_us_crash_rebound", "SOXX急落反発（確定＋含み・11/23〜）", "var(--k-trend2)"], ["saxo_jp225_monday_night", "月曜夜の日経（確定・11/24〜）", "var(--k-nikkei)"], ["saxo_headroom_slot", "米IT決算後ドリフト（確定＋含み・11/27〜）", "var(--k-saxo)"], ["saxo_fx_canary", "FXカナリア（確定＋含み・12/2〜）", "var(--k-fx)"], ["saxo_us_ai_news", "米国AIニュース（確定・12/4〜）", "var(--k-saxo)"], ["saxo_eu_stock_ai_news", "欧州株AIニュース（確定・12/9〜）", "var(--k-trend2)"], ["owner_discretionary", "裁量・例外枠（手動）", "var(--k-trend2)"],
+    ["saxo_usdjpy_fix", "Saxo仲値（口座増減の推定）", "var(--k-fx)"], ["saxo_index_canary", "Saxo夜指数（推定＋含み）", "var(--k-trend2)"], ["saxo_usdjpy_breakout", "Saxoブレイク（推定＋含み）", "var(--k-fx)"], ["saxo_jp_200a_fade", "Saxo 200A（確定＋含み・11/13〜）", "var(--k-nikkei)"], ["saxo_jp_stocks", "Saxo日本株（Saxo確定・11/12〜）", "var(--k-saxo)"], ["saxo_us_crash_rebound", "SOXX急落反発（確定＋含み・11/23〜）", "var(--k-trend2)"], ["saxo_jp225_monday_night", "日経・夕方買い（確定・11/24〜）", "var(--k-nikkei)"], ["saxo_headroom_slot", "米IT決算後ドリフト（確定＋含み・11/27〜）", "var(--k-saxo)"], ["saxo_fx_canary", "FXカナリア（確定＋含み・12/2〜）", "var(--k-fx)"], ["saxo_us_ai_news", "米国AIニュース（確定・12/4〜）", "var(--k-saxo)"], ["saxo_eu_stock_ai_news", "欧州株AIニュース（確定・12/9〜）", "var(--k-trend2)"], ["owner_discretionary", "裁量・例外枠（手動）", "var(--k-trend2)"],
     ["gmo_unallocated", "GMO未配賦差", "var(--muted)"], ["saxo_unallocated", "Saxo未配賦差", "var(--warn)"],
     ["gmo_trend_only", "トレンド主体（推定）", "var(--k-trend)"], ["gmo_trend_measured", "トレンド実測（10/7〜）", "var(--k-trend2)"],
     ["gmo_crypto_trend", "GMO口座全体（トレンド含む）", "var(--k-gmo)"],
@@ -2388,7 +2394,7 @@ dialog::backdrop{background:#04111f88}
       ${open.length ? `<div class="chips">${open.map((o) => `<span class="chip">${o}</span>`).join("")}</div>` : ""}`;
   }
 
-  const LANE = { gmo_crypto_trend: ["暗号", "₿"], gmo_basis_arb: ["価格差", "⇄"], saxo_etf_trend: ["旧ETF口座", "S"], saxo_copy: ["TQQQ・金の保有", "S"], saxo_eurjpy_breakout: ["Saxoユーロ円", "B"], gmo_copy: ["GMOコピー", "⧉"], saxo_nikkei_fade: ["Saxo日経", "N"], saxo_usdjpy_fix: ["Saxo仲値", "¥"], saxo_index_canary: ["Saxo夜指数", "I"], saxo_usdjpy_breakout: ["Saxoブレイク", "B"], saxo_jp_200a_fade: ["Saxo 200A", "A"], saxo_jp_stocks: ["Saxo日本株", "J"], saxo_us_crash_rebound: ["SOXX反発", "R"], saxo_jp225_monday_night: ["月曜夜の日経", "N"], saxo_headroom_slot: ["決算後ドリフト", "P"], saxo_fx_canary: ["FXカナリア", "C"], saxo_us_ai_news: ["米国AIニュース", "AI"], saxo_eu_stock_ai_news: ["欧州株AIニュース", "EU"], owner_discretionary: ["裁量枠", "M"] };
+  const LANE = { gmo_crypto_trend: ["暗号", "₿"], gmo_basis_arb: ["価格差", "⇄"], saxo_etf_trend: ["旧ETF口座", "S"], saxo_copy: ["TQQQ・金の保有", "S"], saxo_eurjpy_breakout: ["Saxoユーロ円", "B"], gmo_copy: ["GMOコピー", "⧉"], saxo_nikkei_fade: ["Saxo日経", "N"], saxo_usdjpy_fix: ["Saxo仲値", "¥"], saxo_index_canary: ["Saxo夜指数", "I"], saxo_usdjpy_breakout: ["Saxoブレイク", "B"], saxo_jp_200a_fade: ["Saxo 200A", "A"], saxo_jp_stocks: ["Saxo日本株", "J"], saxo_us_crash_rebound: ["SOXX反発", "R"], saxo_jp225_monday_night: ["日経・夕方買い", "N"], saxo_headroom_slot: ["決算後ドリフト", "P"], saxo_fx_canary: ["FXカナリア", "C"], saxo_us_ai_news: ["米国AIニュース", "AI"], saxo_eu_stock_ai_news: ["欧州株AIニュース", "EU"], owner_discretionary: ["裁量枠", "M"] };
   function renderEvents(evs) {
     const lanes = [...new Set(evs.map((e) => e.lane))], hits = evs.filter((e) => evLane ? e.lane === evLane : e.lane !== "gmo_basis_arb" || /CLOSED/.test(e.leg || "") || e.accepted === false || e.known === false || e.outcome_known === false), list = hits.slice().reverse().slice(0, evMax);
     $("evPick").innerHTML = [["", "すべての戦略"], ...lanes.map((k) => [k, LANE[k]?.[0] || k])].map(([k, n]) => `<option value="${esc(k)}"${k === evLane ? " selected" : ""}>${esc(n)}</option>`).join("");
