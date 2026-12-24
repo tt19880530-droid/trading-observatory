@@ -260,7 +260,8 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
 .board td:first-child{font-family:var(--sans);font-size:13px;letter-spacing:0;white-space:normal}
 .board td button{all:unset;box-sizing:border-box;display:flex;align-items:center;width:100%;min-height:44px;line-height:1.35;cursor:pointer}
 .board td button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.board tr.sum td{border-top:2px solid var(--line);font-weight:700;height:44px}
+.board tr.sum td{font-weight:700;height:44px}
+.board tr.sum + tr td{border-top:2px solid var(--line)}
 .board tr.other td{color:var(--muted);font-weight:500;height:38px}
 .board td button::after,.item>summary::after{content:"›";color:var(--muted);margin-left:6px;font-weight:400}
 .board tbody tr{cursor:pointer}
@@ -1675,7 +1676,7 @@ dialog::backdrop{background:#04111f88}
       ? `<div class="note">日経・夕方売買　${esc(night.pending_exit_day.slice(5).replace("-", "/"))}決済　約定ベース ${signed(night.pending_price_pnl_jpy)}（日次明細待ち）</div>` : "";
     el.innerHTML = dayPicker("strategy",keys,"戦略の集計日（日本時間）") +
       (historical ? `<div class="note">日本時間 ・ 月初来と累計は選択日まで${days[last].partial?"（記録開始日の途中から）":""}</div>` : "") +
-      `<table class="board">${head}<tbody>${live.map((x) => line(x)).join("")}${["disc", "saxo_gap", "gap"].map((k) => line(rows.find((x) => x.k === k), "other")).join("")}${line({ ...total, name: "合計" }, "sum")}</tbody></table>` + pendingNote +
+      `<table class="board">${head}<tbody>${line({ ...total, name: "合計" }, "sum")}${live.map((x) => line(x)).join("")}${["disc", "saxo_gap", "gap"].map((k) => line(rows.find((x) => x.k === k), "other")).join("")}</tbody></table>` + pendingNote +
       (quiet.length ? `<details class="plain"${wasOpen ? " open" : ""}><summary>2週間動きのない戦略 ${quiet.length}件（累計 ${signed(quiet.reduce((a, x) => a + (x.all || 0), 0))}）</summary><table class="board">${head}<tbody>${quiet.map((x) => line(x)).join("")}</tbody></table></details>` : "") +"";
     bindDayPicker(el,"strategy",keys,renderBoard);
     el.onclick = (e) => { const b = e.target.closest("[data-lane]"); if (!b) return;
