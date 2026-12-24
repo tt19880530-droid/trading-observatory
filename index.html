@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trading Observatory</title>
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261224200929">
+<meta name="build" content="20261224203401">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
@@ -1457,7 +1457,7 @@ dialog::backdrop{background:#04111f88}
   };
   const eventKeys = { headroom_slot:"slot", us_crash_rebound:"soxx", monday_night:"mnight" };
   const stoppedStrategies = new Set(["legacy","trend","saxo","etfTrend","brk","a200","nvda_day","us_earnings","us500_crash_nextday"]);
-  const lampLabels = {holding:"保有中", settling:"精算待ち", pending:"確認中", active:"稼働中", paper:"紙上検証", stopped:"停止中"};
+  const lampLabels = {holding:"保有中", settling:"明細待ち", pending:"確認中", active:"稼働中", paper:"紙上検証", stopped:"停止中"};
   function openPosition(p) {
     if (!p || typeof p !== "object") return !!Number(p);
     // An order acknowledgement or a leg awaiting reconciliation is not a confirmed holding.
@@ -1606,7 +1606,10 @@ dialog::backdrop{background:#04111f88}
     $("boardNotes").innerHTML = [...live, ...quiet].filter(x => strategyMeta[x.k]).map(x =>
       `<div data-info="${x.k}"><b>${esc(x.name)}</b>${originBadge(x.k)}${strategyInfo(x.k)}</div>`).join("");
     const wasOpen = el.querySelector("details")?.open;
-    el.innerHTML = `<table class="board">${head}<tbody>${live.map((x) => line(x)).join("")}${["disc", "saxo_gap", "gap"].map((k) => line(rows.find((x) => x.k === k), "other")).join("")}${line({ ...total, name: "合計" }, "sum")}</tbody></table>` +
+    const night = feed?.lanes?.saxo_jp225_monday_night;
+    const pendingNote = night?.phase === "SETTLING" && Number.isFinite(night.pending_price_pnl_jpy) && night.pending_exit_day
+      ? `<div class="note">日経・夕方買い　${esc(night.pending_exit_day.slice(5).replace("-", "/"))}決済　約定ベース ${signed(night.pending_price_pnl_jpy)}（日次明細待ち）</div>` : "";
+    el.innerHTML = `<table class="board">${head}<tbody>${live.map((x) => line(x)).join("")}${["disc", "saxo_gap", "gap"].map((k) => line(rows.find((x) => x.k === k), "other")).join("")}${line({ ...total, name: "合計" }, "sum")}</tbody></table>` + pendingNote +
       (quiet.length ? `<details class="plain"${wasOpen ? " open" : ""}><summary>2週間動きのない戦略 ${quiet.length}件（累計 ${signed(quiet.reduce((a, x) => a + (x.all || 0), 0))}）</summary><table class="board">${head}<tbody>${quiet.map((x) => line(x)).join("")}</tbody></table></details>` : "") +"";
     el.onclick = (e) => { const b = e.target.closest("[data-lane]"); if (!b) return;
       calLane = b.dataset.lane; drawCalendar(); $("calCard").scrollIntoView({ block: "start" }); window.scrollBy(0, -8); };
