@@ -899,7 +899,7 @@ dialog::backdrop{background:#04111f88}
           const lines=list.map(r=>{
             const n=value(r), rank=n==null?"–":1+list.filter(o=>value(o)!=null&&value(o)>n).length;
             const status=r.status==="missing"?"欠測":r.status==="abstain"?"見送り":r.latest!=null?"採点済":r.provisional!=null?"暫定":r.estimate!=null?"途中":"未採点";
-            const tick=r.picks.map(p=>p.ticker+(p.side==="LONG"?"買":"売")).join("　");
+            const tick=r.picks.map(p=>p.ticker+(p.side==="LONG"?"買":"売")+(p.not_traded?"（"+p.not_traded+"）":"")).join("　");
             return detail(market+group+r.model,`<span class="selRow"><span><b>${rank}　${esc(r.model)}</b><small>${esc(tick||r.missing_reason||status)}</small></span><span>${cash(n)}<small>${mode==="now"?(r.day!==day?"別日":status==="採点済"?"":status):`${r.days}日中${r.wins}勝`}</small></span></span>`,
               `全期間の累計 ${cash(r.total)} ・ ${r.days}日中${r.wins}勝<br>${span(r.start,r.end)}<p>${esc(r.day)} ・ ${status} ${r.asof?stamp(r.asof):""}</p>`+
               r.picks.map(p=>`<p><b>${esc(p.ticker)}　${side(p.side)}</b><br>${esc(p.reason||"理由の記録なし")}</p>`).join(""));
