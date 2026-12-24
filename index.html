@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trading Observatory</title>
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261223194001">
+<meta name="build" content="20261224184523">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
@@ -223,7 +223,24 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
 .plain>summary{list-style:none;display:inline-flex;align-items:center;min-height:36px;font-size:12px;font-weight:500;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 @media(prefers-reduced-motion:reduce){.fold>summary::after{transition:none}}
 /* strategy board */
+.strategy-lamp{--lamp:#53db91;display:inline-flex;align-items:center;gap:6px;vertical-align:middle;white-space:nowrap;margin:2px 0 2px 6px;padding:2px 8px;border-radius:999px;font:600 11px/1.45 var(--sans);letter-spacing:.02em;color:color-mix(in srgb,var(--text) 68%,var(--lamp));background:color-mix(in srgb,var(--lamp) 9%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lamp) 17%,transparent)}
+.strategy-lamp::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--lamp);box-shadow:0 0 7px color-mix(in srgb,var(--lamp) 45%,transparent)}
+.strategy-lamp.holding{--lamp:#38e5ff}
+.strategy-lamp.paper{--lamp:#f7bc60}
+.strategy-lamp.stopped{--lamp:#8998aa;color:var(--muted)}
+.strategy-lamp.stopped::before{box-shadow:none}
+.board .strategy-lamp{margin-left:0}
+.board .strategy-name{display:inline-block;margin-right:6px}
+.fold .ttl .strategy-lamp{margin-left:0;margin-right:6px}
+.strategy-info{display:flex;flex-wrap:wrap;gap:2px 12px;padding:3px 0 9px;color:var(--muted);font:400 12px/1.55 var(--sans);text-align:left;letter-spacing:0;white-space:normal;overflow-wrap:anywhere}
+.strategy-info>*{min-width:0}
+.strategy-info b{color:var(--text);font-weight:600}
+.board tr.meta td{width:auto;border:0}
+.board tbody tr.meta{cursor:default}
+.event-strategy{padding:8px 0;border-top:1px solid var(--line);font-size:13px}
 .board{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
+.origin{display:block;width:fit-content;margin:3px 0;padding:2px 5px;background:var(--tint);color:var(--muted);border-radius:5px;font:500 10.5px/1.35 var(--sans);overflow-wrap:anywhere}
+#additionalStrategies>div,#etfStrategies>div{padding:8px 0;border-top:1px solid var(--line);font-size:13px}
 .board th{font-size:11px;font-weight:500;color:var(--muted);text-align:right;padding:0 0 6px}
 .board th:first-child,.board td:first-child{text-align:left;width:37%}
 .board td{border-top:1px solid var(--line);padding:0;text-align:right;font-family:var(--mono);font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.03em;white-space:nowrap}
@@ -259,7 +276,16 @@ header{gap:8px;margin:0 2px 14px}
 .btn{background:var(--sheet);border-radius:15px}
 header .btn{display:grid;place-items:center;padding:0;width:44px;height:44px;border-radius:50%}
 header .btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#refresh:disabled{opacity:.56}
+#refresh{touch-action:manipulation}
+#refresh:active,#refresh[aria-busy="true"]{color:var(--accent);background:var(--tint);border-color:currentColor}
+#refreshNotice{position:fixed;z-index:100;top:calc(env(safe-area-inset-top) + 68px);left:50%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;font-size:13px;font-weight:600;color:var(--text);background:var(--glass);border:1px solid var(--rim);box-shadow:0 6px 20px var(--shade);border-radius:24px;padding:8px 15px}
+#refreshNotice:empty{display:none}
+#refreshNotice[data-result="error"]{color:var(--neg)}
+@keyframes refreshSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:no-preference){
+  #refresh:active{transform:scale(.89)}
+  #refresh[aria-busy="true"] svg{animation:refreshSpin .75s linear infinite}
+}
 .btn.primary{background:var(--accent)}
 .card{background:linear-gradient(140deg,var(--tint),transparent 55%),var(--sheet);border-radius:21px}
 .card .card,.fold .fold{box-shadow:none}
@@ -282,7 +308,7 @@ h2{font-size:16px;margin:24px 3px 10px;letter-spacing:.015em}
 .hero .plain>summary{text-decoration:none;min-height:40px;gap:7px}
 .hero .plain>summary::after{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-top:-3px}
 .hero .plain[open]>summary::after{transform:rotate(225deg);margin-top:3px}
-#board{padding:0 15px 8px}
+#strategyCard{padding:0 15px 8px}
 .board th{padding:13px 0 10px;font-size:12px}
 .board td{font-size:clamp(12px,3.32vw,14px)}
 .board td button{min-height:46px;font-weight:500}
@@ -308,7 +334,7 @@ dialog::backdrop{background:#04111f88}
 }
 @media(max-width:370px){
   .wrap{padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))}
-  .hero,#board{padding-inline:11px}
+  .hero,#strategyCard{padding-inline:11px}
   .mark{display:none}
   .pagetabs{gap:0}
   .pagetabs button{font-size:11.5px}
@@ -320,6 +346,7 @@ dialog::backdrop{background:#04111f88}
 </style>
 </head>
 <body>
+<div id="refreshNotice" role="status" aria-live="polite" aria-atomic="true"></div>
 <div class="wrap">
   <header>
     <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="orbit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#26dcb7"/><stop offset="1" stop-color="#4a80ed"/></linearGradient></defs><circle cx="20" cy="20" r="13" fill="url(#orbit)"/><ellipse cx="20" cy="20" rx="20" ry="7" transform="rotate(-34 20 20)" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="33" cy="6" r="3" fill="var(--accent)"/></svg>
@@ -351,7 +378,16 @@ dialog::backdrop{background:#04111f88}
     <details class="plain"><summary>入出金の記録と計算方法</summary><div id="capitalChanges"></div></details>
   </section>
   <h2>戦略ごとの成績</h2>
-  <section class="card" id="board"></section>
+  <section class="card" id="strategyCard">
+    <p class="note">2026/12/24時点の目安。頻度は判定機会または過去の発動目安、1回は売買1往復（AI株は1銘柄）。1bp＝0.01%。想定は過去検証、実績は旧設定を含む当時の数量での平均です。値幅と円損益は別々に平均しています。</p>
+    <div id="board"></div>
+    <p class="note">発見者を特定できない場合は、調査・検証または初期実装を担当したAIを表示します。</p>
+    <h3>個別損益が未集計の戦略</h3>
+    <div id="additionalStrategies"></div>
+    <h3>米国ETF戦略（個別損益は未集計）</h3>
+    <div id="etfStrategies"></div>
+    <p class="note">米国ETFの枠は成績に応じて変動します。想定額は通常時の目安。年期待は想定額と想定回数の単純換算。余力不足や見送りで変わります。過去の検証結果は将来の収益を保証しません。</p>
+  </section>
 
   <h2>評価額の推移</h2>
   <section class="card">
@@ -553,11 +589,11 @@ dialog::backdrop{background:#04111f88}
 
   <h2>戦略のしくみ</h2>
   <section class="card rules" id="rulesCard">
-    <details><summary>GMO 暗号資産トレンド</summary><p>BTC・ETH・XRP の現物を口座の30%まで保有（10/7に55%から縮小、証拠金をコピーへ回すため）（2026/9/26にLTC・BCHを外し主要3銘柄に集中）。4時間足で「14日前より高いか」「30日前より高いか」を30分ごとに判定し、両方+3%超なら保有開始、どちらか−3%未満なら売却、帯内は前回状態を維持（半枠なし）。レバレッジ上乗せは10/6に停止（効果が小さく、コピーと向きが逆になる場面があるため）。</p></details>
+    <details><summary>GMO 暗号資産トレンド</summary><p>現在は新規配分0%。以下は旧設定です。BTC・ETH・XRP の現物を口座の30%まで保有（10/7に55%から縮小、証拠金をコピーへ回すため）（2026/9/26にLTC・BCHを外し主要3銘柄に集中）。4時間足で「14日前より高いか」「30日前より高いか」を30分ごとに判定し、両方+3%超なら保有開始、どちらか−3%未満なら売却、帯内は前回状態を維持（半枠なし）。レバレッジ上乗せは10/6に停止（効果が小さく、コピーと向きが逆になる場面があるため）。</p></details>
     <details><summary>急騰追随</summary><p>10/30から新規停止（SPIKE_FRACTION=0）。紙上観測のみ。</p></details>
     <details><summary>現物⇄レバレッジ 価格差</summary><p>GMOの現物とレバレッジの価格差を監視。成行側の新規建玉基準は30bp以上（0.30%）。安い方を買い、高い方を売り、差が縮んだら決済します。指値で待つ新規建玉（maker）は停止中です。</p></details>
     <details><summary>GMOコピー</summary><div id="copyRules"></div><p>売り目標は約定数量を示すものではありません。紙上比較の票には方向確認の待ち時間を含みません。</p></details>
-    <details><summary>TQQQ・金の保有（11/3〜）</summary><p>11/3から固定票で保有。TQQQ目標は株予算上限106,000円の半分、最大53,000円（ナスダック100が200日線より上の間）。金予算は商品口座評価額の2倍。目標と実保有は別です。旧ETF口座のTQQQ・GLDMは9/28に清算済みで、今はCFD口座で同じ考え方の保有を再開しています。</p></details>
+    <details><summary>TQQQ・金の保有（11/26から新規停止）</summary><p>現在の新規枠はともに0円。旧設定では11/3から固定票で保有。TQQQ目標は株予算上限106,000円の半分、最大53,000円（ナスダック100が200日線より上の間）。金予算は商品口座評価額の2倍。目標と実保有は別です。旧ETF口座のTQQQ・GLDMは9/28に清算済みで、その後のCFD口座の保有とは別です。</p></details>
     <details><summary>旧Saxoコピー（OKX上位トレーダー・11/3で売買停止）</summary><p>OKX上位トレーダーの米国株・商品の建玉を5分ごとに集計。銘柄ごとに1人1票、買いを＋1・売りを−1として差し引き、純票数に応じて予算を配分します。分母は純票数の絶対値の合計と4の大きい方で、票が少ないと予算の一部だけを使います。SaxoのCFD（差金決済取引）で追随し、株と商品それぞれの市場時間に発注します。</p></details>
   </section>
   </div>
@@ -600,15 +636,37 @@ dialog::backdrop{background:#04111f88}
       f.equity_history = f.equity_history.filter((h) => !(h.saxo_copy_unrealized == null && h.saxo_copy_realized == null && h.saxo_etf != null && h.saxo_etf <= 0 && h.saxo === h.saxo_etf));
   }
 
-  async function load() {
-    if ($("refresh").disabled) return;
-    const btn = $("refresh"), prevGen = feed && feed.generated_at;
-    if (btn) { btn.disabled = true; btn.setAttribute("aria-label","更新中"); }
-    try { await loadInner(prevGen); } finally { if (btn) { btn.disabled = false; btn.setAttribute("aria-label","更新"); } }
+  let pendingLoad, noticeTimer;
+  function load() {
+    // A tap during the automatic refresh shares its request.
+    if (!pendingLoad) pendingLoad = loadInner(feed?.generated_at).finally(() => { pendingLoad = null; });
+    return pendingLoad;
+  }
+  async function manualRefresh() {
+    const btn = $("refresh"), notice = $("refreshNotice");
+    if (btn.disabled) return;
+    clearTimeout(noticeTimer);
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    btn.setAttribute("aria-label", "更新中");
+    notice.dataset.result = "busy";
+    notice.textContent = "更新中…";
+    try { navigator.vibrate?.(12); } catch (_) {}
+    let result = "error";
+    try {
+      [result] = await Promise.all([load(), new Promise(resolve => setTimeout(resolve, 470))]);
+    } finally {
+      btn.disabled = false;
+      btn.removeAttribute("aria-busy");
+      btn.setAttribute("aria-label", "更新");
+      notice.dataset.result = result;
+      notice.textContent = {updated:"✓ 更新しました", same:"✓ 前回と同じデータです", token:"設定でトークンを入力してください", error:"更新できませんでした"}[result];
+      noticeTimer = setTimeout(() => { notice.textContent = ""; }, 2300);
+    }
   }
   async function loadInner(prevGen) {
     const c = cfg();
-    if (!c.token) { $("freshPill").className = "pill warn"; $("freshPill").textContent = "トークン未設定"; return; }
+    if (!c.token) { $("freshPill").className = "pill warn"; $("freshPill").textContent = "トークン未設定"; return "token"; }
     try {
       const r = await fetch(`https://api.github.com/repos/${c.repo}/contents/${FEED_PATH}?ref=${encodeURIComponent(c.branch)}&t=${Date.now()}`,
         { headers: { Authorization: `Bearer ${c.token}`, Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
@@ -625,9 +683,11 @@ dialog::backdrop{background:#04111f88}
       const same = prevGen && prevGen === feed.generated_at;
       $("fetchedAt").textContent = same ? "新しいデータはまだありません" : "";
       render();
+      return same ? "same" : "updated";
     } catch (e) {
       $("fetchedAt").textContent = feed?.generated_at ? jst(feed.generated_at) + "の保存データ" : "";
       $("freshPill").className = "pill bad"; $("freshPill").textContent = "取得失敗: " + e.message;
+      return "error";
     }
   }
 
@@ -765,6 +825,8 @@ dialog::backdrop{background:#04111f88}
     const span=(a,b)=>!a?"未集計":esc(a===b?a:a+" 〜 "+b);
     const sum=(arr,key)=>arr.length && arr.every(x=>Number.isFinite(x[key]))?arr.reduce((a,x)=>a+x[key],0):null;
     const held=live.flatMap(m=>m.held), broker=sum(held,"broker"), est=sum(held,"estimate");
+    const estCount=held.filter(x=>Number.isFinite(x.estimate)).length;
+    const mixed=held.length && held.every(x=>Number.isFinite(x.estimate??x.broker))?held.reduce((a,x)=>a+(x.estimate??x.broker),0):null;
     const opened=new Set(Array.from(root.querySelectorAll("details[open]"),x=>x.dataset.key));
     const detail=(k,title,body)=>`<details data-key="${esc(k)}" ${opened.has(k)?"open":""}><summary>${title}</summary><div class="selBody">${body}</div></details>`;
     const matches=(m,x)=>paper.filter(r=>r.market===m && r.day===x.day && r.picks.some(p=>p.ticker===x.ticker&&p.side===x.side));
@@ -775,18 +837,22 @@ dialog::backdrop{background:#04111f88}
       }).join("");
       const tag=({raise:"上方修正後の反落",cut:"RH型・見通し引下げ",sec_rank:"SEC順位売り",neon:"Web Neon"})[x.tag] || (m==="US"?"米国AI株":"欧州AI株");
       const reason=x.tag==="raise"&&x.move!=null?`寄りから15分で${esc(x.move)}%。下落幅が条件を満たしたため反落売り。`:(x.why||[]).map(w=>`<p><b>${esc(w.model)}の選定理由（原文）</b><br>${esc(w.reason)}</p>`).join("");
-      return detail(m+x.day+x.ticker,`<span class="selRow"><span><b>${esc(x.ticker)}</b>　${side(x.side)} ${esc(x.qty)}株<small>${tag} ・ ${m==="US"?"$":"€"}${esc(x.entry??"—")}</small></span><span>${cash(est!=null?x.estimate:x.broker)}<small>理由を表示</small></span></span>`,
-        `${reason}<div>口座評価 ${cash(x.broker)}${x.estimate!=null?" ・ 参考 "+cash(x.estimate)+"  "+stamp(x.asof):""}</div>${why?"同じ方向を選んだAI（採用元とは限りません）"+why:reason?"":"選定理由の記録なし"}`);
+      const ccy=m==="US"?"$":"€", hasEst=Number.isFinite(x.estimate);
+      const pxLine=`${ccy}${esc(x.entry??"—")}${x.last!=null?` → ${ccy}${esc(x.last)}`:""}`;
+      return detail(m+x.day+x.ticker,`<span class="selRow"><span><b>${esc(x.ticker)}</b>　${side(x.side)} ${esc(x.qty)}株<small>${tag} ・ ${pxLine}</small></span><span>${cash(hasEst?x.estimate:x.broker)}<small>${hasEst?"Yahoo概算":"Saxo遅延"}</small></span></span>`,
+        `${reason}<div>口座評価 ${cash(x.broker)}${hasEst?" ・ Yahoo参考 "+cash(x.estimate)+"  "+stamp(x.asof):""}</div>${why?"同じ方向を選んだAI（採用元とは限りません）"+why:reason?"":"選定理由の記録なし"}`);
     };
     const settled=live.map(m=>detail("closed"+m.market,`<span class="selRow"><span>${markets[m.market]}株　${m.count}件<small>${m.wins}勝${m.count?`（${Math.round(100*m.wins/m.count)}%）`:""}</small></span>${cash(m.total)}</span>`,
       "台帳記録 "+span(m.start?.slice(0,10),m.end?.slice(0,10))+"<br>直近の確定分"+m.recent.map(c=>`<div class="selRow"><span>${esc(jst(c.t))}　${esc(c.ticker)} ${side(c.side)}</span>${cash(c.pnl_jpy)}</div>`).join(""))).join("");
-    const ref=est!=null, at=ref?held.map(x=>x.asof).sort()[0]:d.watch;
+    const ref=estCount>0 && mixed!=null, allRef=est!=null;
+    const at=ref?held.filter(x=>x.asof).map(x=>x.asof).sort()[0]:d.watch;
     const stale=ageMin(at)>10;
     const unresolved=live.some(m=>m.pending.length)||live.length!==2||!d.watch;
+    const badge=allRef?"Yahooリアルタイム概算":ref?`Yahoo概算(${estCount}/${held.length}件)＋Saxo`:"Saxo評価（遅延）";
     root.innerHTML=`
       ${d.errors?.length?`<p class="warn">未取得 ・ ${esc(d.errors.join(" / "))}</p>`:""}
-      <section class="card selHero"><div class="selRow"><b>米欧株の含み損益 ・ ${held.length}銘柄</b><small>${ref?"公開価格で概算":"Saxo評価"}</small></div>
-      <div class="selTotal">${held.length?cash(ref?est:broker):unresolved?"照合中":"保有なし"}</div>
+      <section class="card selHero"><div class="selRow"><b>米欧株の含み損益 ・ ${held.length}銘柄</b><small>${badge}</small></div>
+      <div class="selTotal">${held.length?cash(ref?mixed:broker):unresolved?"照合中":"保有なし"}</div>
       <div class="note">${stale?"前回記録 ・ ":""}${stamp(at)}${ref?" ・ Yahoo最終値 × 発注時為替、費用前":held.length?" ・ 最大約15分遅延":""}</div>
       ${ref?`<div class="note">Saxo評価 ${cash(broker)} ・ 約15分遅延あり（取得 ${stamp(d.watch)}）</div>`:""}
       ${live.map(m=>m.held.map(x=>holding(m.market,x)).join("")+(m.pending.length?`<p>注文状態確認中 ・ ${esc(m.pending.join(" / "))}</p>`:"")+(m.settling.length?`<p class="note">${markets[m.market]}株 ・ 損益照合待ち　${esc(m.settling.join(" / "))}</p>${m.settling_estimates?.length?`<div class="note">照合待ちの値差 ・ 費用前、発注時為替で概算${Number.isFinite(m.settling_gross)?"　計 "+cash(m.settling_gross):"（一部のみ）"}<br>${m.settling_estimates.map(x=>esc(x.ticker)+" "+cash(x.yen)).join(" / ")}</div>${Number.isFinite(m.settling_net_estimate)?`<div class="note">照合待ちの計上見込　${cash(m.settling_net_estimate)} ・ 決済直前の為替、各値差の絶対額の1%を控除した推定</div>`:""}`:""}`:"")).join("")}</section>
@@ -921,15 +987,15 @@ dialog::backdrop{background:#04111f88}
 
   function renderOperations(f) {
     const el = $("opsSummary"), ops = f.operations || {}, rules = ops.rules || {};
-    const rows = [["saxo_us_ai_news","米国AI株"],["saxo_eu_stock_ai_news","欧州AI株"],
-      ["saxo_fx_canary","FXカナリア"],["saxo_nikkei_fade","日経フェード"]];
+    const rows = [["saxo_us_ai_news","米国AI株","ainews"],["saxo_eu_stock_ai_news","欧州AI株","euai"],
+      ["saxo_fx_canary","FXカナリア","fxc"],["saxo_nikkei_fade","日経フェード","nikkei"]];
     el.innerHTML = `<div class="note">タップで設定を確認。発動の有無は当日の条件で決まります。</div>` +
-      rows.map(([id,title])=>{
+      rows.map(([id,title,key])=>{
         const n=f.lanes?.[id] || {}, tracked=Array.isArray(n.open_legs);
-        const state=n.stale?"更新遅れ":tracked?(n.open_legs.length?"保有・照合中 "+n.open_legs.length+"件":""):(n.held || n.units_held)?"保有中":"";
+        const state=n.stale?"更新遅れ":tracked?(n.open_legs.length?"保有・照合中 "+n.open_legs.length+"件":""):"";
         const raw = id==="saxo_nikkei_fade"?n.live_cum_pnl_jpy:n.realized_pnl_jpy;
         const value=Number.isFinite(raw) && (id!=="saxo_fx_canary" || n.updated_at)?raw:null;
-        return `<details style="padding:10px 0"><summary>${title}　<span class="${cls(value)}">${signed(value)}</span> <small>${state}</small></summary>
+        return `<details style="padding:10px 0"><summary>${title}${statusLamp(strategyStatus(key,n,f))}　<span class="${cls(value)}">${signed(value)}</span> <small>${state}</small></summary>${strategyInfo(key)}
           <div class="sub">${esc(rules[id]?.join(" ・ ") || "設定未取得")}</div>
           <div class="note">含み ${signed(n.unrealized_pnl_jpy)}　${n.updated_at?jst(n.updated_at)+" 更新":"更新時刻不明"}</div></details>`;
       }).join("") + `<div class="note">決済分の累計（日経は推定）。含みは別記、未取得は「—」。</div>` +
@@ -1047,10 +1113,14 @@ dialog::backdrop{background:#04111f88}
     const el = $("laneEvents");
     if (!el) return;
     if (!e || !e.lanes) { el.innerHTML = ""; return; }
-    const rows = e.lanes.map((l) => `<div class="k">${esc(l.label)}</div><div class="v">${l.cum_pnl_jpy == null ? "—" : signed(l.cum_pnl_jpy)}（${esc(l.when)}）</div>`).join("");
+
+    const rows = e.lanes.map((l) => {
+      const key = eventKeys[l.key] || l.key;
+      return `<div class="event-strategy"><b>${esc(l.label)}</b>${statusLamp(eventStatus(l))}　${l.cum_pnl_jpy == null ? "—" : signed(l.cum_pnl_jpy)}${originBadge(key)}<span class="muted">${esc(l.when)}</span>${strategyInfo(key)}</div>`;
+    }).join("");
     const nxt = (e.next || []).length ? e.next.map((x) => `${esc(x.date)} ${esc(x.what)}`).join(" ／ ") : "公式発表された日程なし（NVDAは日程発表待ち）";
-    el.innerHTML = `<div class="lane-head"><div class="t">イベント枠（11/18開始・日程のある日だけ動く）</div><div><span class="pill">待機中</span></div></div>
-      <div class="kv">${rows}</div>
+    el.innerHTML = `<div class="lane-head"><div class="t">イベント枠（11/18開始・日程のある日だけ動く）</div></div>
+      ${rows}
       <div class="note">次の予定：${nxt}</div>
       <div class="note">${esc(e.fomc_note || "")}</div>`;
   }
@@ -1345,6 +1415,85 @@ dialog::backdrop{background:#04111f88}
   }
 
   let calMonth = null, calMode = "day", calSel = null, calLane = "all";
+  // Prefer the named researcher in docs/tasks over the commit co-author
+  // (e.g. tokyo_fix_usdjpy, public_methods_scan, night_calendar_holds, us_pead).
+  const initialClaude = "初期実装：Claude", studyCodex = "調査：Codex";
+  const origins = {
+    copy: initialClaude, arb: initialClaude, trend: initialClaude, saxo: initialClaude,
+    legacy: "初期実装：Codex", nikkei: "共同：Claude・Codex", index: initialClaude,
+    fx: studyCodex, brk: studyCodex, a200: studyCodex, jps: "共同：Claude・Codex",
+    soxx: "共同：Claude・Codex", mnight: "発見：Codex", slot: studyCodex, fxc: studyCodex,
+    ainews: "共同：Claude・Codex", euai: "共同：Claude・Codex・Neon",
+    event_eve: studyCodex, nvda_day: studyCodex, us_earnings: studyCodex,
+    saxo_jp_esop_trust: "共同発見・検証：Claude・Codex・Antigravity",
+    us500_crash_nextday: "初期実装：Codex"
+  };
+  function originBadge(key) {
+    const label = origins[key];
+    return label ? `<span class="origin">${esc(label)}</span>` : "";
+  }
+  function strategyInfo(key) {
+    const meta = feed?.strategy_details?.strategyMeta?.[key];
+    if (!meta) return "";
+    const [frequency, pnl, efficiency] = meta;
+    return `<div class="strategy-info"><span>頻度 ${esc(frequency)}</span><b>1回 ${esc(pnl)}</b><span>効率 ${esc(efficiency)}</span></div>`;
+  }
+  const strategyLanes = {
+    copy:"gmo_copy", arb:"gmo_basis_arb", trend:"gmo_crypto_trend", saxo:"saxo_copy", legacy:"saxo_copy_legacy",
+    etfTrend:"saxo_etf_trend", nikkei:"saxo_nikkei_fade", index:"saxo_index_canary", fx:"saxo_usdjpy_fix",
+    a200:"saxo_jp_200a_fade", jps:"saxo_jp_stocks", soxx:"saxo_us_crash_rebound", mnight:"saxo_jp225_monday_night",
+    slot:"saxo_headroom_slot", fxc:"saxo_fx_canary", ainews:"saxo_us_ai_news", euai:"saxo_eu_stock_ai_news",
+    disc:"owner_discretionary", event_eve:"saxo_jp_event_eve", nvda_day:"saxo_jp_nvda_day",
+    us_earnings:"saxo_us_earnings_hold", us500_crash_nextday:"saxo_us500_crash_nextday"
+  };
+  const eventKeys = { headroom_slot:"slot", us_crash_rebound:"soxx", monday_night:"mnight" };
+  const stoppedStrategies = new Set(["legacy","trend","saxo","etfTrend","brk","a200","nvda_day","us_earnings","us500_crash_nextday"]);
+  const lampLabels = {holding:"保有中", active:"稼働中", paper:"紙上検証", stopped:"停止中"};
+  function openPosition(p) {
+    if (!p || typeof p !== "object") return !!Number(p);
+    // An order acknowledgement or a leg awaiting reconciliation is not a confirmed holding.
+    if (p.phase && !["HELD","OPEN","FILLED","OPEN_FILLED","CLOSE_REMAINDER","CLOSE_REJECTED"].includes(p.phase)) return false;
+    return !!Number(p.qty ?? p.amount ?? p.size ?? p.fill_qty ?? Object.keys(p).length);
+  }
+  function strategyStatus(key, lane, f = feed) {
+    const lanes = f?.lanes || {};
+    if (key === "brk" && !lane) {
+      const pair = [lanes.saxo_usdjpy_breakout, lanes.saxo_eurjpy_breakout];
+      return pair.some(l => l && strategyStatus(key, l, f) === "holding") ? "holding" : "stopped";
+    }
+    const l = lane || lanes[strategyLanes[key] || key] || {};
+    const anyOpen = rows => Object.values(rows || {}).some(openPosition);
+    const market = {ainews:"US", euai:"EU", saxo_jp_web_ai_news:"JP"}[key];
+    const selected = market && f?.ai_selection?.live?.find(m => m.market === market);
+    // Only these snapshots define OK as a non-flat book. Nikkei's open record can outlive the position.
+    const held = key === "nikkei" && l.units_held != null ? !!l.units_held :
+      selected?.held?.length || ["HELD","HOLDING","OPEN"].includes(l.status) || l.phase === "HELD" ||
+      openPosition(l.held) || openPosition(l.units_held) || openPosition(l.position) || openPosition(l.open) ||
+      openPosition(l.leg) || openPosition(l.open_leg) || l.position_open === true ||
+      [l.open_legs,l.legs,l.positions,l.holdings,l.open_forward,l.open_reverse,l.open_covered,
+       l.spot_jpy,l.overlay_jpy,l.spike_jpy].some(anyOpen) ||
+      (["jps","mnight","slot","soxx"].includes(key) && l.status === "OK") ||
+      (key === "index" && !!l.unrealized_pnl_jpy);
+    if (held) return "holding";
+    if (stoppedStrategies.has(key) || l.stopped_note || l.paused || l.liquidating ||
+        ["STOPPED","PAUSED","HALTED","RETIRED","DISABLED"].includes(l.status)) return "stopped";
+    if (l.execute === false || l.paper_only || [l.mode,l.status].some(v => /^(PAPER|FORWARD)(_ONLY)?$/i.test(v))) return "paper";
+    return "active";
+  }
+  function statusLamp(state) {
+    return `<span class="strategy-lamp ${state}">${lampLabels[state]}</span>`;
+  }
+  function eventStatus(l, f = feed) {
+    const key = eventKeys[l.key] || l.key;
+    return strategyStatus(key, {...l, ...f?.lanes?.[strategyLanes[key]]});
+  }
+  function renderStrategyCards(id, cards) {
+    $(id).innerHTML = cards.map(([key, name, rule = ""]) => {
+      const origin = id === "etfStrategies" ? '<span class="origin">共同発見・検証：Antigravity・Claude・Codex</span>' : originBadge(key);
+      return `<div data-strategy="${esc(key)}"><b>${esc(name)}</b>${statusLamp(strategyStatus(key))}${origin}${esc(rule)}${strategyInfo(key)}</div>`;
+    }).join("");
+  }
+
   const CAL_LANES = [["all", "全体"], ["copy", "GMOコピー"], ["arb", "価格差"], ["trend", "暗号トレンド"], ["gap", "GMO未配賦差"], ["saxo", "TQQQ・金"], ["legacy", "旧Saxoコピー"], ["saxo_gap", "Saxo未配賦差"], ["nikkei", "Saxo日経"], ["index", "Saxo夜指数"], ["fx", "Saxo仲値"], ["brk", "Saxoブレイク"], ["a200", "Saxo 200A"], ["jps", "Saxo日本株"], ["soxx", "SOXX反発"], ["mnight", "月曜夜の日経"], ["slot", "決算後ドリフト"], ["fxc", "FXカナリア"], ["ainews", "米国AIニュース"], ["euai", "欧州株AIニュース"], ["disc", "裁量枠"]];
   const dayKey = (t) => new Date(t).toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
   function dailyPnl(f) { return f.daily_pnl || {}; }
@@ -1422,20 +1571,24 @@ dialog::backdrop{background:#04111f88}
 
   // One row per strategy. Quiet ones (no move of 10 JPY or more in 14 days) fold away by themselves and come back alone.
   function renderBoard() {
+    const {strategyMeta = {}, additionalStrategies = [], etfStrategies = []} = feed.strategy_details || {};
+    renderStrategyCards("additionalStrategies", additionalStrategies);
+    renderStrategyCards("etfStrategies", etfStrategies);
     const days = dailyPnl(feed), keys = Object.keys(days).sort(), el = $("board");
     if (!keys.length) { el.innerHTML = '<div class="empty">データがありません</div>'; return; }
     const last = keys.at(-1), month = keys.filter((k) => k.startsWith(last.slice(0, 7))), recent = keys.slice(-14);
     const at = (k, lane) => days[k].lane?.[lane] || 0;
-    const rows = CAL_LANES.map(([k, name]) => ({ k, name, today: at(last, k), month: month.reduce((a, d) => a + at(d, k), 0),
+    const rows = CAL_LANES.map(([k, name]) => ({ k, name, state: strategyMeta[k] || k === "disc" ? strategyStatus(k) : null, today: at(last, k), month: month.reduce((a, d) => a + at(d, k), 0),
       all: days[last].lcum?.[k], moved: recent.some((d) => Math.abs(at(d, k)) >= 10) }));
     const other = new Set(["disc", "gap", "saxo_gap"]), total = rows.find((x) => x.k === "all");
     const cell = (v) => v == null ? '<td class="zero">—</td>' : Math.round(v) === 0 ? '<td class="zero">0</td>' : `<td class="${cls(v)}">${shortYen(v)}</td>`;
     // The Monday-night leg has no mark while held; a zero there would read as "no trade".
     const unmarked = (x) => x.k === "mnight" && feed.lanes?.saxo_jp225_monday_night?.status === "OK";
-    const line = (x, c = "") => `<tr class="${c}" data-lane="${x.k}"><td><button type="button" aria-label="${x.name}の日ごとの損益を見る">${x.name}</button></td>${unmarked(x) ? '<td class="zero">保有中</td>' : cell(x.today)}${cell(x.month)}${cell(x.all)}</tr>`;
+    const line = (x, c = "") => `<tr class="${c}" data-lane="${x.k}"><td><button type="button" aria-label="${x.name}${x.state ? "、" + lampLabels[x.state] : ""}の日ごとの損益を見る${origins[x.k] ? "、" + origins[x.k] : ""}"><span><span class="strategy-name">${x.name}</span>${x.state ? statusLamp(x.state) : ""}${originBadge(x.k)}</span></button></td>${unmarked(x) ? '<td class="zero">保有中</td>' : cell(x.today)}${cell(x.month)}${cell(x.all)}</tr>` +
+      (strategyMeta[x.k] ? `<tr class="meta"><td colspan="4">${strategyInfo(x.k)}</td></tr>` : "");
     const head = `<thead><tr><th>戦略</th><th>${Number(last.slice(5, 7))}/${Number(last.slice(8))}</th><th>今月</th><th>累計</th></tr></thead>`;
-    const main = rows.filter((x) => x.k !== "all" && !other.has(x.k)), live = main.filter((x) => x.moved).sort((a, b) => b.month - a.month);
-    const quiet = main.filter((x) => !x.moved).sort((a, b) => (b.all || 0) - (a.all || 0));
+    const main = rows.filter((x) => x.k !== "all" && !other.has(x.k)), live = main.filter((x) => x.moved || x.state === "holding").sort((a, b) => b.month - a.month);
+    const quiet = main.filter((x) => !x.moved && x.state !== "holding").sort((a, b) => (b.all || 0) - (a.all || 0));
     const wasOpen = el.querySelector("details")?.open;
     el.innerHTML = `<table class="board">${head}<tbody>${live.map((x) => line(x)).join("")}${["disc", "saxo_gap", "gap"].map((k) => line(rows.find((x) => x.k === k), "other")).join("")}${line({ ...total, name: "合計" }, "sum")}</tbody></table>` +
       (quiet.length ? `<details class="plain"${wasOpen ? " open" : ""}><summary>2週間動きのない戦略 ${quiet.length}件（累計 ${signed(quiet.reduce((a, x) => a + (x.all || 0), 0))}）</summary><table class="board">${head}<tbody>${quiet.map((x) => line(x)).join("")}</tbody></table></details>` : "") +"";
@@ -1461,19 +1614,37 @@ dialog::backdrop{background:#04111f88}
   }
   function setupFolds() {
     for (const id of FOLDS) { const el = $(id), h = el.previousElementSibling, title = h?.tagName === "H2" ? h.textContent : "一覧"; if (h?.tagName === "H2") h.remove(); makeFold(el, title, id); }
-    for (const [id, [title]] of Object.entries(LANE_CARDS)) makeFold($(id), title, id);
+    for (const [id, [title, , cal, group]] of Object.entries(LANE_CARDS)) {
+      const fold = makeFold($(id), title, id);
+      const key = cal || group || (id === "laneCrypto" ? "trend" : null);
+      fold.querySelector(".ttl").insertAdjacentHTML("afterbegin", '<span class="lamp-slot"></span>');
+      fold.querySelector(".ttl").insertAdjacentHTML("beforeend", originBadge(key));
+      if (id !== "laneSaxoCopy") fold.querySelector(".in").insertAdjacentHTML("afterbegin", strategyInfo(key));
+    }
   }
   function renderFoldHeads(f) {
     const days = dailyPnl(f), keys = Object.keys(days).sort(), cum = days[keys.at(-1)]?.lcum || {};
     const quiet = (k) => !!k && !keys.slice(-14).some((d) => Math.abs(days[d].lane?.[k] || 0) >= 10);
     let stopped = 0;
     for (const [id, [, key, cal, group]] of Object.entries(LANE_CARDS)) {
-      const d = $("fold-" + id), l = f.lanes?.[key], off = !!l && (l.status === "STOPPED" || !!l.stopped_note);
-      const st = off ? ["warn", "停止"] : l ? laneState(l) : null, pill = d.querySelector(".pill"), hint = d.querySelector(".hint");
-      pill.hidden = !st || st[0] === "ok"; if (st) { pill.className = "pill " + st[0]; pill.textContent = st[1]; }
-      const v = cal ? cum[cal] : l?.lane_pnl_jpy;
+      const d = $("fold-" + id);
+      // With core hold enabled the Saxo card displays TQQQ/gold and the copy card displays legacy history.
+      const core = f.lanes?.saxo_copy?.core_hold;
+      const strategy = id === "laneSaxo" ? (core ? "saxo" : "etfTrend") :
+        id === "laneSaxoCopy" && core ? "legacy" : id === "laneCrypto" ? "trend" : cal || group;
+      const l = f.lanes?.[strategyLanes[strategy] || key];
+      const states = id === "laneEvents" ? (f.event_lanes?.lanes || []).map(event => eventStatus(event, f)) :
+        id === "opsSummary" ? ["ainews","euai","fxc","nikkei"].map(k => strategyStatus(k, null, f)) :
+        [strategyStatus(strategy, group ? l || {} : null, f)];
+      const state = ["holding","active","paper","stopped"].find(s => states.includes(s));
+      d.querySelector(".lamp-slot").innerHTML = state ? statusLamp(state) : "";
+      const off = state === "stopped";
+      const st = l ? laneState(l) : null, pill = d.querySelector(".pill"), hint = d.querySelector(".hint");
+      pill.hidden = !st || st[0] === "ok" || l.status === "MANUAL" || (off && st[0] !== "bad");
+      if (st) { pill.className = "pill " + st[0]; pill.textContent = st[1]; }
+      const v = strategy && strategy in cum ? cum[strategy] : l?.lane_pnl_jpy;
       hint.textContent = Number.isFinite(v) ? signed(v) : ""; hint.className = "hint " + cls(v);
-      const away = off || (!/ERROR|FAIL/.test(l?.status || "") && quiet(cal || group));  // a failing lane never hides
+      const away = state !== "holding" && st?.[0] !== "bad" && (off || quiet(cal || group));  // a failing lane never hides
       const home = away ? $("stoppedLanes").querySelector(".in") : $("liveLanes");
       if (d.parentElement !== home) home.append(d);
       stopped += away;
@@ -1708,7 +1879,7 @@ dialog::backdrop{background:#04111f88}
     const h = s.holdings || {}, on = s.nasdaq_above_sma200;
     const stopped = s.liquidating || (s.holdings != null && !Object.values(h).some((v) => Number(v) !== 0));
     $("laneSaxo").innerHTML = `
-      <div class="lane-head"><div class="t">Saxo ETF口座${stopped ? "（停止）" : "・ナスダック3倍＋金"}</div><div class="v">${yen(s.equity_jpy)}</div></div>${laneDelta("saxo_etf")}
+      ${strategyInfo("etfTrend")}<div class="lane-head"><div class="t">Saxo ETF口座${stopped ? "（停止）" : "・ナスダック3倍＋金"}</div><div class="v">${yen(s.equity_jpy)}</div></div>${laneDelta("saxo_etf")}
       ${stopped ? `<div class="chips"><span class="pill warn">${Object.values(h).some((v) => Number(v) !== 0) ? "清算中・新規買い停止" : "保有なし・新規買い停止"}</span></div>` : ""}
       ${!stopped ? `<div class="chips"><span class="chip">ナスダック 200日線 ${on === true ? '<span class="pos">上 ▲</span>' : on === false ? '<span class="neg">下 ▼</span>' : "—"}</span></div>` : ""}
       <div class="kv">
@@ -1728,12 +1899,12 @@ dialog::backdrop{background:#04111f88}
     const rows = (k.positions || []).map((p) => `<div class="k">${esc(label(p.symbol || "UIC_" + p.uic))}</div>
       <div class="v">${number(p.amount)} <span class="${cls(p.unrealized_pnl_jpy)}" style="font-size:11px">含み ${signed(p.unrealized_pnl_jpy)}</span></div>`).join("");
     $("laneSaxo").innerHTML = `
-      <div class="lane-head"><div class="t">TQQQ・金の保有</div><div class="v ${cls(pnl)}">${signed(pnl)}</div></div>
-      <div class="chips"><span class="pill ok">11/3再開・CFD口座で保有</span>
+      ${strategyInfo("saxo")}<div class="lane-head"><div class="t">TQQQ・金の保有</div><div class="v ${cls(pnl)}">${signed(pnl)}</div></div>
+      <div class="chips"><span class="pill warn">11/26から新規停止</span>
         <span class="chip">ナスダック 200日線 ${on === true ? '<span class="pos">上 ▲</span>' : on === false ? '<span class="neg">下 ▼</span>' : "—"}</span></div>
       <div class="kv">${rows || '<div class="k">保有</div><div class="v muted">なし</div>'}
         <div class="k">目標配分</div><div class="v">TQQQ 目標 ${yen(k.targets_jpy?.TQQQ)}／金 目標 ${yen(k.targets_jpy?.XAU)}</div></div>
-      <div class="note">右上の金額は11/3 12:00の切り替え時点からの損益（株・商品CFD口座の決済＋含み損益）。TQQQは株予算の上限${yen(k.rules?.STOCK_BUDGET_CAP_JPY)}の半分（最大53,000円・200日線より上の間のみ）。金の予算は商品口座評価額の${number(k.rules?.LEVERAGE)}倍。目標と実保有は別で、目標0でも未決済の保有を上に表示します。発注は米国市場時間のみ。旧ETF口座は使っていません。</div>`;
+      <div class="note">右上の金額は11/3 12:00の切り替え時点からの損益（株・商品CFD口座の決済＋含み損益）。目標と実保有は別で、目標0でも未決済の保有を上に表示します。発注は米国市場時間のみ。旧ETF口座は使っていません。</div>`;
   }
 
   function shadowHold(w) {
@@ -1906,7 +2077,7 @@ dialog::backdrop{background:#04111f88}
     const lk = k.auth_expired ? orig.last_known : null, aged = lk ? ' <span class="muted" style="font-size:11px">（最終取得値）</span>' : "";
     const banner = k.auth_expired ? `<div class="note" style="border:1px solid var(--bad,#c0392b);color:var(--bad,#c0392b);padding:8px;margin-bottom:8px;border-radius:6px"><b>Saxoの認証切れ</b>：保有ポジションの管理と新規注文を停止中です。再ログインが必要です。${lk ? esc(jst(lk.updated_at)) + " 時点の値を表示しています。" : ""}</div>` : "";
     const accV = lk ? lk.account_value_jpy : k.account_value_jpy, budV = lk ? lk.budget_jpy : k.budget_jpy, unrV = lk ? lk.unrealized_pnl_jpy : k.unrealized_pnl_jpy;
-    $("laneSaxoCopy").innerHTML = `<div class="lane-head"><div class="t">TQQQ・金の保有（旧Saxoコピー）</div></div>${banner}
+    $("laneSaxoCopy").innerHTML = `${strategyInfo("saxo")}<div class="lane-head"><div class="t">TQQQ・金の保有（旧Saxoコピー）</div></div>${banner}
       <div class="kv"><div class="k">株・商品CFD口座合計</div><div class="v">${yen(accV)}${aged}</div>
       <div class="k">運用予算</div><div class="v">${yen(budV)}${aged}</div>
       <div class="k">含み損益</div><div class="v ${cls(unrV)}">${signed(unrV)}${aged}</div>
@@ -1923,10 +2094,10 @@ dialog::backdrop{background:#04111f88}
     const paper = p ? `<div class="k">紙上：コピー通り（${esc(p.since)}〜、${number(p.days)}日）</div><div class="v ${cls(p.follow_net_jpy)}">${p.follow_net_jpy == null ? `<span class="muted">未計測（比較不能${number(p.unknown_days ?? 0)}日）</span>` : signed(p.follow_net_jpy)}</div>
       <div class="k">紙上：逆張り（同期間）</div><div class="v ${cls(p.inverse_net_jpy)}">${p.inverse_net_jpy == null ? `<span class="muted">未計測</span>` : signed(p.inverse_net_jpy)}</div>`
       : '<div class="k">紙上の記録</div><div class="v muted">初回記録待ち（毎朝9:20）</div>';
-    $("laneSaxoCopy").innerHTML = `<div class="lane-head"><div class="t">旧Saxoコピー（停止・紙上記録のみ）</div></div>
+    $("laneSaxoCopy").innerHTML = `${strategyInfo("legacy")}<div class="lane-head"><div class="t">旧Saxoコピー（停止・紙上記録のみ）</div></div>
       <div class="chips"><span class="pill warn">11/3 12:00から売買停止</span></div>
       <div class="kv"><div class="k">停止までの累計損益（決済＋含み）</div><div class="v ${cls(total)}">${signed(total)}</div>${paper}</div>
-      <div class="note">OKX上位トレーダーの票での売買は止め、資金はTQQQ・金の保有（上のカード）へ回しています。紙上の比較期間は${esc(p?.since || "不明")}〜${esc(p?.last_day || "不明")}。${esc((p?.unknown_reasons || []).join(" ／ ") || "価格・銘柄対応等の不足で比較不能")}。欠測を0円には置換していません。票と比較用の記録を保存しています（Saxoの実約定ではなく公開価格と費用モデルによる推定）。</div>`;
+      <div class="note">OKX上位トレーダーの票による売買は停止中です。紙上の比較期間は${esc(p?.since || "不明")}〜${esc(p?.last_day || "不明")}。${esc((p?.unknown_reasons || []).join(" ／ ") || "価格・銘柄対応等の不足で比較不能")}。欠測を0円には置換していません。票と比較用の記録を保存しています（Saxoの実約定ではなく公開価格と費用モデルによる推定）。</div>`;
   }
 
   const VERDICT = { ADOPT: ["ok", "採用"], COLLECT: ["warn", "収集"], WATCH: ["warn", "観察"], REJECT: ["bad", "棄却"] };
@@ -2457,7 +2628,7 @@ dialog::backdrop{background:#04111f88}
   $("settingsBtn").onclick = () => { const c = cfg(); $("sToken").value = c.token; $("sRepo").value = c.repo; $("sBranch").value = c.branch; dlg.showModal(); };
   $("sCancel").onclick = () => dlg.close();
   $("sSave").onclick = () => { store.set("obs.token", $("sToken").value.trim()); store.set("obs.repo", $("sRepo").value.trim()); store.set("obs.branch", $("sBranch").value.trim()); dlg.close(); load(); };
-  $("refresh").onclick = load;
+  $("refresh").onclick = manualRefresh;
   // Mobile browser toolbars change height on scroll. Charts only depend on width.
   let lastWidth = innerWidth, resizeFrame;
   window.addEventListener("resize", () => {
