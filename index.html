@@ -2265,7 +2265,7 @@ dialog::backdrop{background:#04111f88}
     if (!(age >= -60000 && age < 900000)) { el.textContent = "最新状況は未確認 ・ " + jst(r.at); return; }
     const row = (a,b) => '<div class="k">'+esc(a)+'</div><div class="v">'+esc(b)+'</div>';
     const reserve = a => !a ? "未確認" : a.count ? a.count+"件 ・ "+yen(a.margin+a.cash) : "予約なし";
-    const states = {non_event_day:"週末",missing_plan:"計画なし・材料不明",invalid_plan:"要確認",qualifying_plan_present:"計画あり"};
+    const states = {outside_season:"対象月外",no_match:"確認時点で該当なし",preview:"最終確認待ち",source_unknown:"資料未確認",partial:"一部の銘柄は未確認",non_event_day:"週末",missing_plan:"計画なし・材料不明",invalid_plan:"要確認",qualifying_plan_present:"計画あり"};
     el.innerHTML = '<div class="kv">'+row("株式CFDの仮予約", reserve(r.stock))+row("GMOの仮予約",reserve(r.gmo))+
       (r.loans||[]).map(([key,n])=>row(key+" 貸出中",yen(n))).join("")+
       (!r.complete ? row("振替台帳","一部未確認") : !r.loans?.length ? row("貸出残高","なし") : "")+
