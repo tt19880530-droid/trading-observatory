@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trading Observatory</title>
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261224203401">
+<meta name="build" content="20261224213223">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
@@ -1509,7 +1509,7 @@ dialog::backdrop{background:#04111f88}
     }).join("");
   }
 
-  const CAL_LANES = [["all", "全体"], ["copy", "GMOコピー"], ["arb", "価格差"], ["trend", "暗号トレンド"], ["gap", "GMO未配賦差"], ["saxo", "TQQQ・金"], ["legacy", "旧Saxoコピー"], ["saxo_gap", "Saxo未配賦差"], ["nikkei", "Saxo日経"], ["index", "Saxo夜指数"], ["fx", "Saxo仲値"], ["brk", "Saxoブレイク"], ["a200", "Saxo 200A"], ["jps", "Saxo日本株"], ["soxx", "SOXX反発"], ["mnight", "日経・夕方買い"], ["slot", "決算後ドリフト"], ["fxc", "FXカナリア"], ["ainews", "米国AIニュース"], ["euai", "欧州株AIニュース"], ["disc", "裁量枠"]];
+  const CAL_LANES = [["all", "全体"], ["copy", "GMOコピー"], ["arb", "価格差"], ["trend", "暗号トレンド"], ["gap", "GMO未配賦差"], ["saxo", "TQQQ・金"], ["legacy", "旧Saxoコピー"], ["saxo_gap", "Saxo未配賦差"], ["nikkei", "Saxo日経"], ["index", "Saxo夜指数"], ["fx", "Saxo仲値"], ["brk", "Saxoブレイク"], ["a200", "Saxo 200A"], ["jps", "Saxo日本株"], ["soxx", "SOXX反発"], ["mnight", "日経・夕方売買"], ["slot", "決算後ドリフト"], ["fxc", "FXカナリア"], ["ainews", "米国AIニュース"], ["euai", "欧州株AIニュース"], ["disc", "裁量枠"]];
   const dayKey = (t) => new Date(t).toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
   function dailyPnl(f) { return f.daily_pnl || {}; }
   function shortYen(v) {
@@ -1608,7 +1608,7 @@ dialog::backdrop{background:#04111f88}
     const wasOpen = el.querySelector("details")?.open;
     const night = feed?.lanes?.saxo_jp225_monday_night;
     const pendingNote = night?.phase === "SETTLING" && Number.isFinite(night.pending_price_pnl_jpy) && night.pending_exit_day
-      ? `<div class="note">日経・夕方買い　${esc(night.pending_exit_day.slice(5).replace("-", "/"))}決済　約定ベース ${signed(night.pending_price_pnl_jpy)}（日次明細待ち）</div>` : "";
+      ? `<div class="note">日経・夕方売買　${esc(night.pending_exit_day.slice(5).replace("-", "/"))}決済　約定ベース ${signed(night.pending_price_pnl_jpy)}（日次明細待ち）</div>` : "";
     el.innerHTML = `<table class="board">${head}<tbody>${live.map((x) => line(x)).join("")}${["disc", "saxo_gap", "gap"].map((k) => line(rows.find((x) => x.k === k), "other")).join("")}${line({ ...total, name: "合計" }, "sum")}</tbody></table>` + pendingNote +
       (quiet.length ? `<details class="plain"${wasOpen ? " open" : ""}><summary>2週間動きのない戦略 ${quiet.length}件（累計 ${signed(quiet.reduce((a, x) => a + (x.all || 0), 0))}）</summary><table class="board">${head}<tbody>${quiet.map((x) => line(x)).join("")}</tbody></table></details>` : "") +"";
     el.onclick = (e) => { const b = e.target.closest("[data-lane]"); if (!b) return;
@@ -1771,7 +1771,7 @@ dialog::backdrop{background:#04111f88}
     ["bench_sp500", "比較：同じお金をS&P500（円）", "var(--muted)"], ["bench_nikkei", "比較：同じお金を日経平均", "var(--k-nikkei)"],
     ["gmo_copy", "GMOコピー", "var(--k-copy)"], ["gmo_basis_arb", "価格差", "var(--k-arb)"],
     ["saxo_copy_legacy", "旧Saxoコピー（11/3まで）", "var(--k-saxo)"], ["saxo_copy", "TQQQ・金の保有（11/3〜）", "var(--accent)"], ["saxo_nikkei_fade", "Saxo日経（推定＋含み）", "var(--k-nikkei)"],
-    ["saxo_usdjpy_fix", "Saxo仲値（口座増減の推定）", "var(--k-fx)"], ["saxo_index_canary", "Saxo夜指数（推定＋含み）", "var(--k-trend2)"], ["saxo_usdjpy_breakout", "Saxoブレイク（推定＋含み）", "var(--k-fx)"], ["saxo_jp_200a_fade", "Saxo 200A（確定＋含み・11/13〜）", "var(--k-nikkei)"], ["saxo_jp_stocks", "Saxo日本株（Saxo確定・11/12〜）", "var(--k-saxo)"], ["saxo_us_crash_rebound", "SOXX急落反発（確定＋含み・11/23〜）", "var(--k-trend2)"], ["saxo_jp225_monday_night", "日経・夕方買い（確定・11/24〜）", "var(--k-nikkei)"], ["saxo_headroom_slot", "米IT決算後ドリフト（確定＋含み・11/27〜）", "var(--k-saxo)"], ["saxo_fx_canary", "FXカナリア（確定＋含み・12/2〜）", "var(--k-fx)"], ["saxo_us_ai_news", "米国AIニュース（確定・12/4〜）", "var(--k-saxo)"], ["saxo_eu_stock_ai_news", "欧州株AIニュース（確定・12/9〜）", "var(--k-trend2)"], ["owner_discretionary", "裁量・例外枠（手動）", "var(--k-trend2)"],
+    ["saxo_usdjpy_fix", "Saxo仲値（口座増減の推定）", "var(--k-fx)"], ["saxo_index_canary", "Saxo夜指数（推定＋含み）", "var(--k-trend2)"], ["saxo_usdjpy_breakout", "Saxoブレイク（推定＋含み）", "var(--k-fx)"], ["saxo_jp_200a_fade", "Saxo 200A（確定＋含み・11/13〜）", "var(--k-nikkei)"], ["saxo_jp_stocks", "Saxo日本株（Saxo確定・11/12〜）", "var(--k-saxo)"], ["saxo_us_crash_rebound", "SOXX急落反発（確定＋含み・11/23〜）", "var(--k-trend2)"], ["saxo_jp225_monday_night", "日経・夕方売買（確定・11/24〜）", "var(--k-nikkei)"], ["saxo_headroom_slot", "米IT決算後ドリフト（確定＋含み・11/27〜）", "var(--k-saxo)"], ["saxo_fx_canary", "FXカナリア（確定＋含み・12/2〜）", "var(--k-fx)"], ["saxo_us_ai_news", "米国AIニュース（確定・12/4〜）", "var(--k-saxo)"], ["saxo_eu_stock_ai_news", "欧州株AIニュース（確定・12/9〜）", "var(--k-trend2)"], ["owner_discretionary", "裁量・例外枠（手動）", "var(--k-trend2)"],
     ["gmo_unallocated", "GMO未配賦差", "var(--muted)"], ["saxo_unallocated", "Saxo未配賦差", "var(--warn)"],
     ["gmo_trend_only", "トレンド主体（推定）", "var(--k-trend)"], ["gmo_trend_measured", "トレンド実測（10/7〜）", "var(--k-trend2)"],
     ["gmo_crypto_trend", "GMO口座全体（トレンド含む）", "var(--k-gmo)"],
@@ -2397,7 +2397,7 @@ dialog::backdrop{background:#04111f88}
       ${open.length ? `<div class="chips">${open.map((o) => `<span class="chip">${o}</span>`).join("")}</div>` : ""}`;
   }
 
-  const LANE = { gmo_crypto_trend: ["暗号", "₿"], gmo_basis_arb: ["価格差", "⇄"], saxo_etf_trend: ["旧ETF口座", "S"], saxo_copy: ["TQQQ・金の保有", "S"], saxo_eurjpy_breakout: ["Saxoユーロ円", "B"], gmo_copy: ["GMOコピー", "⧉"], saxo_nikkei_fade: ["Saxo日経", "N"], saxo_usdjpy_fix: ["Saxo仲値", "¥"], saxo_index_canary: ["Saxo夜指数", "I"], saxo_usdjpy_breakout: ["Saxoブレイク", "B"], saxo_jp_200a_fade: ["Saxo 200A", "A"], saxo_jp_stocks: ["Saxo日本株", "J"], saxo_us_crash_rebound: ["SOXX反発", "R"], saxo_jp225_monday_night: ["日経・夕方買い", "N"], saxo_headroom_slot: ["決算後ドリフト", "P"], saxo_fx_canary: ["FXカナリア", "C"], saxo_us_ai_news: ["米国AIニュース", "AI"], saxo_eu_stock_ai_news: ["欧州株AIニュース", "EU"], owner_discretionary: ["裁量枠", "M"] };
+  const LANE = { gmo_crypto_trend: ["暗号", "₿"], gmo_basis_arb: ["価格差", "⇄"], saxo_etf_trend: ["旧ETF口座", "S"], saxo_copy: ["TQQQ・金の保有", "S"], saxo_eurjpy_breakout: ["Saxoユーロ円", "B"], gmo_copy: ["GMOコピー", "⧉"], saxo_nikkei_fade: ["Saxo日経", "N"], saxo_usdjpy_fix: ["Saxo仲値", "¥"], saxo_index_canary: ["Saxo夜指数", "I"], saxo_usdjpy_breakout: ["Saxoブレイク", "B"], saxo_jp_200a_fade: ["Saxo 200A", "A"], saxo_jp_stocks: ["Saxo日本株", "J"], saxo_us_crash_rebound: ["SOXX反発", "R"], saxo_jp225_monday_night: ["日経・夕方売買", "N"], saxo_headroom_slot: ["決算後ドリフト", "P"], saxo_fx_canary: ["FXカナリア", "C"], saxo_us_ai_news: ["米国AIニュース", "AI"], saxo_eu_stock_ai_news: ["欧州株AIニュース", "EU"], owner_discretionary: ["裁量枠", "M"] };
   function renderEvents(evs) {
     const lanes = [...new Set(evs.map((e) => e.lane))], hits = evs.filter((e) => evLane ? e.lane === evLane : e.lane !== "gmo_basis_arb" || /CLOSED/.test(e.leg || "") || e.accepted === false || e.known === false || e.outcome_known === false), list = hits.slice().reverse().slice(0, evMax);
     $("evPick").innerHTML = [["", "すべての戦略"], ...lanes.map((k) => [k, LANE[k]?.[0] || k])].map(([k, n]) => `<option value="${esc(k)}"${k === evLane ? " selected" : ""}>${esc(n)}</option>`).join("");
