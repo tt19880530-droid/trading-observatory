@@ -565,7 +565,7 @@ dialog::backdrop{background:#04111f88}
   <section class="card" id="resHead"></section>
   <h2>損益ランキング（実取引と模擬）</h2>
   <section class="card" id="resPnlRank"></section>
-  <h2>期待収益ランキング</h2>
+  <h2>期待収益ランキング（いまの上限で1年）</h2>
   <section class="card" id="resRanking"></section>
   <h2>取り入れたもの・始めたもの</h2>
   <section class="card" id="resAdopted"></section>
@@ -2211,15 +2211,14 @@ dialog::backdrop{background:#04111f88}
     if (!el) return;
     if (!k || !Array.isArray(k.rows) || !k.rows.length) { el.innerHTML = '<div class="empty">ランキングのデータがありません</div>'; return; }
     const order = { A: 0, B: 1, C: 2 }, pill = { A: "ok", B: "warn", C: "bad" }, label = { A: "根拠 強", B: "根拠 中", C: "根拠 弱" };
-    const rows = [...k.rows].sort((a, b) => (order[a.tier] ?? 9) - (order[b.tier] ?? 9)
-      || (b.yen_per_1m_yr ?? -1) - (a.yen_per_1m_yr ?? -1));
-    const yen = (v) => v == null ? '<span class="muted">年額<br>未算出</span>' : `約${Math.round(v / 10000).toLocaleString()}<small>万円/年</small>`;
+    const rows = [...k.rows].sort((a, b) => (b.yen_yr ?? -1) - (a.yen_yr ?? -1) || (order[a.tier] ?? 9) - (order[b.tier] ?? 9));
+    const yen = (v) => v == null ? '<span class="muted">年額<br>未算出</span>' : `約${(v / 10000).toFixed(1)}<small>万円/年</small>`;
     el.innerHTML = `<div class="note rk-note">${esc(k.note || "")}${k.updated ? `（${esc(k.updated)}更新）` : ""}</div>
       ${rows.map((r, i) => `<details class="rk-row"><summary>
           <span class="rk-no">${i + 1}</span>
           <span class="rk-main"><span class="rk-name">${esc(r.name)}</span>
             <span class="rk-sub"><span class="pill ${pill[r.tier] || "warn"}">${label[r.tier] || r.tier || "?"}</span><span class="rk-status">${esc(r.status || "")}</span><span class="rk-mkt">${esc(r.market || "")}</span></span></span>
-          <span class="rk-yen">${yen(r.yen_per_1m_yr)}</span></summary>
+          <span class="rk-yen">${yen(r.yen_yr)}</span></summary>
         <div class="rk-body"><span class="k">1回あたり</span><span class="v">${esc(r.per_trade || "—")}</span>
           <span class="k">補足</span><span class="v">${esc(r.basis || "—")}</span>${r.folder ? `<span class="k">報告</span><span class="v">${esc(r.folder)}</span>` : ""}</div></details>`).join("")}`;
   }
