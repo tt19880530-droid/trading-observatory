@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trading Observatory</title>
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261224213223">
+<meta name="build" content="20261228190639">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
@@ -674,6 +674,7 @@ dialog::backdrop{background:#04111f88}
   async function manualRefresh() {
     const btn = $("refresh"), notice = $("refreshNotice");
     if (btn.disabled) return;
+    void checkUpdate(true);
     clearTimeout(noticeTimer);
     btn.disabled = true;
     btn.setAttribute("aria-busy", "true");
@@ -2668,16 +2669,33 @@ dialog::backdrop{background:#04111f88}
     const edge = topEdge();
     if (y < edge) window.scrollBy({top:y-edge-12,behavior:"instant"});
   };
-  const checkUpdate = async () => {
+  const runningScript = document.currentScript?.textContent;
+  let checkingUpdate = false;
+  const checkUpdate = async (manual = false) => {
+    if (checkingUpdate) return;
+    checkingUpdate = true;
     try {
       const mine = document.querySelector('meta[name="build"]')?.content;
       const r = await fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" });
-      const m = (await r.text()).match(/<meta name="build" content="([^"]+)"/);
-      if (mine && m && m[1] !== mine && sessionStorage.getItem("obsReload") !== m[1]) {
-        sessionStorage.setItem("obsReload", m[1]);
-        location.reload();
+      if (!r.ok) return;
+      const html = await r.text();
+      const version = html.match(/<meta name="build" content="(\d{14})"/)?.[1];
+      if (!mine || !version || version < mine) return;
+      // Also recover from two different publications bearing the same build number.
+      if (version === mine) {
+        const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+        if (!script || !runningScript || script === runningScript) return;
       }
-    } catch (e) {}
+      if (!manual && sessionStorage.getItem("obsReload") === version) return;
+      sessionStorage.setItem("obsReload", version);
+      const url = new URL(location.href);
+      url.searchParams.set("v", version);
+      location.replace(url.href);
+    } catch (e) {
+      // Offline: keep the current page and cached data available.
+    } finally {
+      checkingUpdate = false;
+    }
   };
   checkUpdate();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { checkUpdate(); if (!window.__OBS_FEED__) load(); } });
