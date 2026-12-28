@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trading Observatory</title>
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261228192508">
+<meta name="build" content="20261228193455">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
@@ -235,7 +235,6 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
 .strategy-lamp::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--lamp);box-shadow:0 0 7px color-mix(in srgb,var(--lamp) 45%,transparent)}
 .strategy-lamp.holding{--lamp:#38e5ff}
 .holding-mark{font:600 11px/1.3 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
-.board td.approx{font-size:clamp(10px,2.85vw,13px);letter-spacing:-.055em}
 .board .open-total{display:flex;align-items:baseline;gap:3px;font:500 10px/1.4 var(--sans);color:var(--muted);white-space:nowrap}
 .board .open-total b{font:600 11px/1.4 var(--mono);letter-spacing:-.03em}
 .board .open-total.partial b{font-size:10.5px}
@@ -243,7 +242,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
 .board .strategy-lamp.holding{gap:4px;padding-inline:5px;letter-spacing:0}
 .board .strategy-lamp.holding::before{width:5px;height:5px}
 @media(max-width:390px){.board .strategy-lamp.holding,.board .holding-mark{font-size:10px}.board .strategy-lamp.holding::before{display:none}}
-@media(max-width:359px){.board td.approx{font-size:9px}.board .strategy-lamp.holding{padding-inline:1px;gap:1px;font-size:9px}.board .holding-mark{font-size:9px}}
+@media(max-width:359px){.board .strategy-lamp.holding{padding-inline:1px;gap:1px;font-size:9px}.board .holding-mark{font-size:9px}}
 .strategy-lamp.pending,.strategy-lamp.settling,.strategy-lamp.paper{--lamp:#f7bc60}
 .strategy-lamp.stopped{--lamp:#8998aa;color:var(--muted)}
 .strategy-lamp.stopped::before{box-shadow:none}
@@ -407,7 +406,7 @@ dialog::backdrop{background:#04111f88}
     <details class="plain" id="boardGuide">
       <summary>戦略の詳細・担当AI</summary>
       <p class="note">2026/12/24時点の目安。頻度は判定機会または過去の発動目安、1回は売買1往復（AI株は1銘柄）。1bp＝0.01%。想定は過去検証、実績は旧設定を含む当時の数量での平均です。値幅と円損益は別々に平均しています。</p>
-      <p class="note">保有中は現在の含み損益。日別・今月・累計には期間内の決済損益と含み損益の増減を反映します。約は公開価格や気配・費用などによる推定、— は未確認です。合計は入出金を除いた口座の増減です。</p>
+      <p class="note">保有中は現在の含み損益。日別・今月・累計には期間内の決済損益と含み損益の増減を反映します。実測値を優先し、取得できない場合は推定値を含みます。— は未確認です。合計は入出金を除いた口座の増減です。</p>
       <p class="note">発見者を特定できない場合は、調査・検証または初期実装を担当したAIを表示します。</p>
       <div id="boardNotes"></div>
     </details>
@@ -1557,21 +1556,6 @@ dialog::backdrop{background:#04111f88}
     if (key === "fx" && f?.fix_mark) return f.fix_mark.yen;
     return lane.holding_mark_jpy ?? lane.unrealized_pnl_jpy;
   }
-  function markEstimated(key, f = feed) {
-    const lane = f?.lanes?.[strategyLanes[key] || key] || {};
-    if (lane.mark_source === "broker") return false;
-    const market = {ainews:"US",euai:"EU",saxo_jp_web_ai_news:"JP"}[key];
-    if (market) return !!f?.ai_selection?.live?.find(m => m.market === market)?.held?.some(p => !Number.isFinite(p.broker));
-    return ["mnight","disc","slot","soxx","arb"].includes(key) || lane.mark_source === "estimate";
-  }
-  function estimatePrefix(key, day, period = "day", first = day) {
-    if (!day) return "";
-    if (key === "fx" && period === "day" && day.fix_marked) return "";
-    const prior = period !== "cum" && first?.prior_estimates?.includes(key);
-    const modeled = ["arb","trend","nikkei","index","a200","fx","brk","gap","saxo_gap"].includes(key);
-    return modeled || prior || day.estimates?.includes(key) ||
-      (key === "copy" && period !== "day") ? "約" : "";
-  }
   function openSummary(rows, f = feed) {
     const held = rows.filter(x => x.state === "holding" && !["all","gap","saxo_gap"].includes(x.k));
     const missing = [];
@@ -1582,10 +1566,9 @@ dialog::backdrop{background:#04111f88}
       else missing.push(x.name);
     }
     const value = held.length && missing.length === held.length ? null : Math.round(sum);
-    const approx = held.some(x => Number.isFinite(holdingMark(x.k,f)) && markEstimated(x.k,f)) ? "約" : "";
-    const amount = value === null ? "—" : approx + shortYen(value) + "円";
+    const amount = value === null ? "—" : shortYen(value) + "円";
     const label = missing.length ? "含み※" : "含み";
-    const text = "含み損益" + (value === null ? "未取得" : approx + signed(value)) +
+    const text = "含み損益" + (value === null ? "未取得" : signed(value)) +
       (missing.length ? "、集計対象外 " + missing.join("・") : "");
     return {text, missing, value, html:`<span class="open-total${missing.length ? " partial" : ""}" title="${esc(text)}">${label}<b class="${cls(value)}">${amount}</b></span>`};
   }
@@ -1600,7 +1583,7 @@ dialog::backdrop{background:#04111f88}
     if (state === "holding" && key) {
       const v = holdingMark(key,f), ok = Number.isFinite(v);
       const spot = key === "trend" && !ok ? spotValue(f) : null;
-      const label = ok ? (markEstimated(key,f) ? "約" : "") + shortYen(v) + "円" : spot > 0 ? "時価" + shortYen(spot).replace(/^\+/,"") + "円" : "—";
+      const label = ok ? shortYen(v) + "円" : spot > 0 ? "時価" + shortYen(spot).replace(/^\+/,"") + "円" : "—";
       mark = `<span class="holding-mark ${ok ? cls(Math.round(v)) : "muted"}" title="含み損益 ${ok ? label : "未取得"}">${label}</span>`;
     }
     return `<span class="strategy-lamp ${state}">${lampLabels[state]}${mark}</span>`;
@@ -1695,7 +1678,7 @@ dialog::backdrop{background:#04111f88}
     const max = Math.max(1, ...inMonth.map((k) => Math.abs(val(k) ?? 0)));
     const sum = inMonth.reduce((a, k) => a + (day(k) || 0), 0);
     const wins = inMonth.filter((k) => (day(k) || 0) > 0).length, loss = inMonth.filter((k) => (day(k) || 0) < 0).length;
-    $("calSum").innerHTML = `<div><div class="k">月間の損益</div><div class="v ${cls(sum)}">${estimatePrefix(calLane,days[inMonth.at(-1)],"month",days[inMonth[0]])}${signed(sum)}</div></div>` +
+    $("calSum").innerHTML = `<div><div class="k">月間の損益</div><div class="v ${cls(sum)}">${signed(sum)}</div></div>` +
       `<div><div class="k">勝ち日 / 負け日</div><div class="v">${wins} / ${loss}</div></div>` +
       `<div><div class="k">${calMode === "cum" ? "月末の累計" : "1日の最大/最小"}</div><div class="v">${calMode === "cum"
         ? `<span class="${cls(val(inMonth[inMonth.length - 1]))}">${signed(val(inMonth[inMonth.length - 1]))}</span>`
@@ -1712,16 +1695,16 @@ dialog::backdrop{background:#04111f88}
       const k = mk(d), v = val(k), has = v != null;
       const bg = !has || v === 0 ? "" : `background:color-mix(in srgb, var(--${v > 0 ? "pos" : "neg"}) ${Math.round(14 + 46 * Math.abs(v) / max)}%, var(--panel2));`;
       g += `<button class="c${has ? "" : " none"}${k === calSel ? " sel" : ""}${k === today ? " today" : ""}" data-d="${k}" style="${bg}"${has ? "" : " disabled"}>` +
-        `<span class="n">${d}</span><span class="a ${has ? cls(v) : "muted"}">${has ? (Math.round(v) ? estimatePrefix(calLane,days[k],calMode) : "") + cellYen(v) : ""}</span></button>`;
+        `<span class="n">${d}</span><span class="a ${has ? cls(v) : "muted"}">${has ? cellYen(v) : ""}</span></button>`;
     }
     $("calGrid").innerHTML = g;
     const sel = calSel && days[calSel];
     const rows = !sel ? [] : [["合計", sel.total], ["GMO口座", sel.gmo], ["Saxo口座", sel.saxo], ["累計（記録開始から）", sel.cum],
-      ...CAL_LANES.filter(([k]) => k !== "all" && Math.round(sel.lane[k] || 0) !== 0).map(([k, n]) => ["・" + n, sel.lane[k], estimatePrefix(k,sel)]), ...(sel.dep ? [["この日の純入出金（除外済み）", sel.dep]] : [])];
+      ...CAL_LANES.filter(([k]) => k !== "all" && Math.round(sel.lane[k] || 0) !== 0).map(([k, n]) => ["・" + n, sel.lane[k]]), ...(sel.dep ? [["この日の純入出金（除外済み）", sel.dep]] : [])];
     const ttl = !sel ? "" : `${calSel.slice(5).replace("-", "/")}${calSel === today ? "（今日・途中）" : sel.partial ? "（記録開始日・途中から）" : ""}`;
     $("calDetail").innerHTML = !sel ? '<div class="note" style="grid-column:1/-1">日付をタップすると内訳が出ます</div>' :
       `<div class="k" style="grid-column:1/-1;font-weight:700;color:var(--text);margin-top:8px">${ttl}</div>` +
-      rows.map(([k, v, prefix]) => `<div class="k">${k}</div><div class="v ${cls(v)}">${prefix || ""}${signed(v)}</div>`).join("");
+      rows.map(([k, v]) => `<div class="k">${k}</div><div class="v ${cls(v)}">${signed(v)}</div>`).join("");
   }
 
   // One row per strategy. Quiet ones (no move of 10 JPY or more in 14 days) fold away by themselves and come back alone.
@@ -1738,11 +1721,10 @@ dialog::backdrop{background:#04111f88}
     const rows = CAL_LANES.map(([k, name]) => ({ k, name, state: !historical && (strategyMeta[k] || k === "disc") ? strategyStatus(k) : null, today: days[last].lane?.[k], month: month.reduce((a, d) => a + at(d, k), 0),
       all: days[last].lcum?.[k], moved: recent.some((d) => Math.abs(at(d, k)) >= 10) }));
     const other = new Set(["disc", "gap", "saxo_gap"]), total = rows.find((x) => x.k === "all");
-    const cell = (v, key, period) => {
+    const cell = v => {
       if (v == null) return '<td class="zero">—</td>';
       if (!Math.round(v)) return '<td class="zero">0</td>';
-      const prefix = estimatePrefix(key,days[last],period,period === "month" ? days[month[0]] : days[last]);
-      return `<td class="${cls(v)}${prefix ? " approx" : ""}">${prefix}${shortYen(v)}</td>`;
+      return `<td class="${cls(v)}">${shortYen(v)}</td>`;
     };
     const unmarked = x => x.k === "mnight" && (x.state === "pending" ||
       (x.state === "settling" && !Number.isFinite(feed.lanes?.saxo_jp225_monday_night?.pending_price_pnl_jpy)) ||
@@ -1750,7 +1732,7 @@ dialog::backdrop{background:#04111f88}
     const summary = historical ? null : openSummary(rows);
     const spot = !historical && rows.some(x => x.k === "trend" && x.state === "holding" && !Number.isFinite(holdingMark(x.k))) ? spotValue() : null;
     const omitted = summary?.missing.length ? `<div class="note">※ 含み損益の集計外　${esc(summary.missing.join("・"))}${spot > 0 ? "。暗号トレンドの現物時価は" + spot.toLocaleString("ja-JP") + "円。取得原価は不明です。" : "（評価額未確認）"}</div>` : "";
-    const line = (x, c = "") => `<tr class="${c}" data-lane="${x.k}"><td><button type="button" aria-label="${x.name}${x.k === "all" && summary ? "、" + esc(summary.text) : ""}${x.state ? "、" + lampLabels[x.state] + (x.state === "holding" ? "、含み損益" + (Number.isFinite(holdingMark(x.k)) ? (markEstimated(x.k) ? "約" : "") + signed(holdingMark(x.k)) : "未取得") : "") : ""}の日ごとの損益を見る"><span><span class="strategy-name">${x.name}</span>${x.state ? statusLamp(x.state,x.k) : x.k === "all" && summary ? summary.html : ""}</span></button></td>${unmarked(x) ? '<td class="zero">—</td>' : cell(x.today,x.k,"day")}${cell(x.month,x.k,"month")}${cell(x.all,x.k,"cum")}</tr>`;
+    const line = (x, c = "") => `<tr class="${c}" data-lane="${x.k}"><td><button type="button" aria-label="${x.name}${x.k === "all" && summary ? "、" + esc(summary.text) : ""}${x.state ? "、" + lampLabels[x.state] + (x.state === "holding" ? "、含み損益" + (Number.isFinite(holdingMark(x.k)) ? signed(holdingMark(x.k)) : "未取得") : "") : ""}の日ごとの損益を見る"><span><span class="strategy-name">${x.name}</span>${x.state ? statusLamp(x.state,x.k) : x.k === "all" && summary ? summary.html : ""}</span></button></td>${unmarked(x) ? '<td class="zero">—</td>' : cell(x.today)}${cell(x.month)}${cell(x.all)}</tr>`;
     const head = `<thead><tr><th>戦略</th><th>${Number(last.slice(5, 7))}/${Number(last.slice(8))}</th><th>${historical?"月初来":"今月"}</th><th>累計</th></tr></thead>`;
     const main = rows.filter((x) => x.k !== "all" && !other.has(x.k)), live = main.filter((x) => x.moved || x.state === "holding").sort((a, b) => b.month - a.month);
     const quiet = main.filter((x) => !x.moved && x.state !== "holding").sort((a, b) => (b.all || 0) - (a.all || 0));
@@ -1759,7 +1741,7 @@ dialog::backdrop{background:#04111f88}
     const wasOpen = el.querySelector("details")?.open;
     const night = feed?.lanes?.saxo_jp225_monday_night;
     const pendingNote = !historical && night?.phase === "SETTLING" && Number.isFinite(night.pending_price_pnl_jpy) && night.pending_exit_day
-      ? `<div class="note">日経・夕方売買　${esc(night.pending_exit_day.slice(5).replace("-", "/"))}決済　約定ベース 約${signed(night.pending_price_pnl_jpy)}（日次明細待ち）</div>` : "";
+      ? `<div class="note">日経・夕方売買　${esc(night.pending_exit_day.slice(5).replace("-", "/"))}決済　約定ベース ${signed(night.pending_price_pnl_jpy)}（日次明細待ち）</div>` : "";
     el.innerHTML = dayPicker("strategy",keys,"戦略の集計日（日本時間）") +
       (historical ? `<div class="note">日本時間 ・ 月初来と累計は選択日まで${days[last].partial?"（記録開始日の途中から）":""}</div>` : "") +
       `<table class="board">${head}<tbody>${line({ ...total, name: "合計" }, "sum")}${live.map((x) => line(x)).join("")}${["disc", "saxo_gap", "gap"].map((k) => line(rows.find((x) => x.k === k), "other")).join("")}</tbody></table>` + omitted + pendingNote +
