@@ -274,6 +274,9 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
 .board tr.other td{color:var(--muted);font-weight:500;height:38px}
 .board td button::after,.item>summary::after{content:"›";color:var(--muted);margin-left:6px;font-weight:400}
 .board tbody tr{cursor:pointer}
+.partLine{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;padding:7px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.partLine>span:last-child{white-space:nowrap;text-align:right}
+.partLine small{display:block;color:var(--muted);margin-top:3px;font-size:11px}
 .item{padding:0}
 .item>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:8px 0;list-style:none;line-height:1.5}
 .item>summary::-webkit-details-marker{display:none}
@@ -403,6 +406,7 @@ dialog::backdrop{background:#04111f88}
   <h2>戦略ごとの成績</h2>
   <section class="card" id="strategyCard">
     <div id="board"></div>
+    <div id="tradeParts"></div>
     <details class="plain" id="boardGuide">
       <summary>戦略の詳細・担当AI</summary>
       <p class="note">2026/12/24時点の目安。頻度は判定機会または過去の発動目安、1回は売買1往復（AI株は1銘柄）。1bp＝0.01%。想定は過去検証、実績は旧設定を含む当時の数量での平均です。値幅と円損益は別々に平均しています。</p>
@@ -410,9 +414,9 @@ dialog::backdrop{background:#04111f88}
       <p class="note">発見者を特定できない場合は、調査・検証または初期実装を担当したAIを表示します。</p>
       <div id="boardNotes"></div>
     </details>
-    <h3>個別損益が未集計の戦略</h3>
+    <h3>その他の戦略・判定状況</h3>
     <div id="additionalStrategies"></div>
-    <h3>米国ETF戦略（個別損益は未集計）</h3>
+    <h3>米国ETF戦略・判定状況</h3>
     <div id="etfStrategies"></div>
     <p class="note">DVY・HDVを除く米国ETFの枠は成績に応じて変動します。想定額は通常時の目安。年期待は想定額と想定回数の単純換算。余力不足や見送りで変わります。過去の検証結果は将来の収益を保証しません。</p>
   </section>
@@ -436,6 +440,7 @@ dialog::backdrop{background:#04111f88}
     <select class="cal-pick" id="calLane" aria-label="表示する戦略"></select>
     <div class="cal-sum" id="calSum"></div>
     <div class="cal" id="calGrid"></div>
+    <div id="calParts"></div>
     <div id="calDetail" class="kv"></div>
     <details class="plain"><summary>計算方法</summary><div class="note" style="margin-top:0">戦略合計は月内の各戦略の損益で、裁量と未配賦差を除きます。日本時間の各日最終評価と前日最終評価の差から、確認済み純入出金を調整。初日は記録開始時刻からの部分日です。全体・各内訳とも全保存履歴の共通時刻で算出。GMO未配賦差は口座損益からコピー・価格差・トレンド実測・裁量GMOを除いた残り、Saxo未配賦差は各Saxoレーンと裁量の帰属後の残りです。未配賦差の原因や最終額は未照合で、利益や費用とは断定しません。旧Saxoコピーと11/3以降のTQQQ・金は別表示。</div></details>
   </section>
@@ -1586,7 +1591,8 @@ dialog::backdrop{background:#04111f88}
       const label = ok ? shortYen(v) + "円" : spot > 0 ? "時価" + shortYen(spot).replace(/^\+/,"") + "円" : "—";
       mark = `<span class="holding-mark ${ok ? cls(Math.round(v)) : "muted"}" title="含み損益 ${ok ? label : "未取得"}">${label}</span>`;
     }
-    return `<span class="strategy-lamp ${state}">${lampLabels[state]}${mark}</span>`;
+    const hint=state==="pending" && ageMin(f?.routing?.at)<15 ? f?.routing?.hints?.[key] : null;
+    return `<span class="strategy-lamp ${state}">${esc(hint||lampLabels[state])}${mark}</span>`;
   }
   function eventStatus(l, f = feed) {
     const key = eventKeys[l.key] || l.key;
@@ -1595,7 +1601,8 @@ dialog::backdrop{background:#04111f88}
   function renderStrategyCards(id, cards) {
     $(id).innerHTML = cards.map(([key, name, rule = "", meta]) => {
       const origin = id === "etfStrategies" ? '<span class="origin">共同発見・検証：Antigravity・Claude・Codex</span>' : originBadge(key);
-      return `<div data-strategy="${esc(key)}"><b>${esc(name)}</b>${statusLamp(strategyStatus(key),key)}${origin}${esc(rule)}${strategyInfo(key, meta)}</div>`;
+      const info=key==="saxo_jp_web_ai_news"?"Saxo日本株に合算":key==="saxo_wti_roll"||key==="saxo_brent_preroll_short"||id==="etfStrategies"||["saxo_qqq_2down_overnight","saxo_us_month_end_rebal"].includes(key)?"米国ETF・原油枠に合算":"";
+      return `<div data-strategy="${esc(key)}"><b>${esc(name)}</b>${statusLamp(strategyStatus(key),key)}${info?`<div class="note">${info}</div>`:""}${origin}${esc(rule)}${strategyInfo(key, meta)}</div>`;
     }).join("");
   }
 
@@ -1702,12 +1709,28 @@ dialog::backdrop{background:#04111f88}
     const rows = !sel ? [] : [["合計", sel.total], ["GMO口座", sel.gmo], ["Saxo口座", sel.saxo], ["累計（記録開始から）", sel.cum],
       ...CAL_LANES.filter(([k]) => k !== "all" && Math.round(sel.lane[k] || 0) !== 0).map(([k, n]) => ["・" + n, sel.lane[k]]), ...(sel.dep ? [["この日の純入出金（除外済み）", sel.dep]] : [])];
     const ttl = !sel ? "" : `${calSel.slice(5).replace("-", "/")}${calSel === today ? "（今日・途中）" : sel.partial ? "（記録開始日・途中から）" : ""}`;
+    $("calParts").innerHTML=sel && ["ainews","euai","nikkei","mnight","jps","usetf"].includes(calLane) ?
+      tradeParts(sel,calLane,calSel.slice(5).replace("-","/")+" "+CAL_LANES.find(x=>x[0]===calLane)[1]) : "";
     $("calDetail").innerHTML = !sel ? '<div class="note" style="grid-column:1/-1">日付をタップすると内訳が出ます</div>' :
       `<div class="k" style="grid-column:1/-1;font-weight:700;color:var(--text);margin-top:8px">${ttl}</div>` +
       rows.map(([k, v]) => `<div class="k">${k}</div><div class="v ${cls(v)}">${signed(v)}</div>`).join("");
   }
 
   // One row per strategy. Quiet ones (no move of 10 JPY or more in 14 days) fold away by themselves and come back alone.
+  function tradeParts(day, key, label) {
+    const parts=day?.parts?.[key] || [], amount=day?.lane?.[key];
+    if (!parts.length && !amount) return "";
+    const cash=v=>`<b class="${cls(v)}">${signed(v)}</b>`;
+    const split=parts.length && parts.every(x=>Number.isFinite(x.change));
+    const diff=split && Number.isFinite(amount) ? amount-parts.reduce((v,x)=>v+x.change,0) : null;
+    return `<div class="partLine"><b>${esc(label)}</b><span>日計 ${cash(amount)}</span></div>`+
+      parts.map(x=>`<div class="partLine"><span>${esc(x.ticker)} ${esc(x.side)}${x.qty?esc(x.qty)+(["nikkei","mnight"].includes(key)?"枚":key==="usetf"?"口":"株"):""}
+      <small>${esc(x.state)}${x.state==="明細待ち"?" ・ 見込":""}</small></span><span>${cash(split?x.change:x.net)}
+      ${split && Number.isFinite(x.net) && Math.abs(x.net-x.change)>.5?`<small>取引全体 ${signed(x.net)}</small>`:""}</span></div>`).join("")+
+      (Math.abs(diff)>.5?`<div class="note">口座評価と銘柄別試算の差 ${signed(diff)}</div>`:"")+
+      (!parts.length?'<div class="note">個別明細未取得。日計には含み損益の変化を含みます。</div>':
+       !split?'<div class="note">明細は建玉ごとの損益です。日計には含み損益の変化を含みます。</div>':"");
+  }
   function renderBoard() {
     const {strategyMeta = {}, additionalStrategies = [], etfStrategies = []} = feed.strategy_details || {};
     renderStrategyCards("additionalStrategies", additionalStrategies);
@@ -1746,6 +1769,9 @@ dialog::backdrop{background:#04111f88}
       (historical ? `<div class="note">日本時間 ・ 月初来と累計は選択日まで${days[last].partial?"（記録開始日の途中から）":""}</div>` : "") +
       `<table class="board">${head}<tbody>${line({ ...total, name: "合計" }, "sum")}${live.map((x) => line(x)).join("")}${["disc", "saxo_gap", "gap"].map((k) => line(rows.find((x) => x.k === k), "other")).join("")}</tbody></table>` + omitted + pendingNote +
       (quiet.length ? `<details class="plain"${wasOpen ? " open" : ""}><summary>2週間動きのない戦略 ${quiet.length}件（累計 ${signed(quiet.reduce((a, x) => a + (x.all || 0), 0))}）</summary><table class="board">${head}<tbody>${quiet.map((x) => line(x)).join("")}</tbody></table></details>` : "") +"";
+    const panel=$("tradeParts"), keep=panel.querySelector("details")?.open;
+    const parts=["ainews","euai","nikkei","mnight","jps","usetf"].map(k=>tradeParts(days[last],k,CAL_LANES.find(x=>x[0]===k)[1])).join("");
+    panel.innerHTML=parts?`<details class="plain" ${keep?"open":""}><summary>${esc(last.slice(5).replace("-","/"))}　銘柄別損益・日経の内訳</summary>${parts}<p class="note">日本時間の日次増減。確定前の銘柄別評価には参考価格を含みます。日計は戦略一覧と同じ値です。</p></details>`:"";
     bindDayPicker(el,"strategy",keys,renderBoard);
     el.onclick = (e) => { const b = e.target.closest("[data-lane]"); if (!b) return;
       calLane = b.dataset.lane; calMonth = last.slice(0,7); calSel = last; drawCalendar(); $("calCard").scrollIntoView({ block: "start" }); window.scrollBy(0, -8); };
