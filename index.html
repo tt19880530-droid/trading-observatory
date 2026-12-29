@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trading Observatory</title>
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261229105351">
+<meta name="build" content="20261229111125">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
@@ -197,6 +197,10 @@ header>div{min-width:0} header .btn{padding:8px}
 #aiSelection details.more{border-top:1px solid var(--line)}
 #aiSelection details.more>summary{font-size:13px;font-weight:500;color:var(--muted)}
 #aiSelection summary,#aiArchive>summary{cursor:pointer;display:flex;gap:8px;align-items:center;min-height:46px;list-style:none}
+#aiSelection .selSettled{--toggle:1rem;--gutter:8px}
+#aiSelection .selSettled>details>summary{gap:var(--gutter)}
+#aiSelection .selSettled>details>summary:after{flex:0 0 var(--toggle);text-align:center}
+#aiSelection .selSettled>.selRow{padding-right:calc(var(--toggle) + var(--gutter))}
 #aiSelection summary::-webkit-details-marker,#aiArchive>summary::-webkit-details-marker{display:none}
 #aiSelection summary:after,#aiArchive>summary:after{content:"＋";color:var(--muted)}
 #aiSelection details[open]>summary:after,#aiArchive[open]>summary:after{content:"−"}
@@ -935,7 +939,7 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
       <div class="note">${stale?"前回記録 ・ ":""}${stamp(at)}${ref?" ・ Yahoo最終値 × 発注時為替、費用前":held.length?" ・ 最大約15分遅延":""}</div>
       ${ref?`<div class="note">Saxo評価 ${cash(broker)} ・ 約15分遅延あり（取得 ${stamp(d.watch)}）</div>`:""}
       ${live.map(m=>m.held.map(x=>holding(m.market,x)).join("")+(m.pending.length?`<p>注文状態確認中 ・ ${esc(m.pending.join(" / "))}</p>`:"")+(m.settling.length?`<p class="note">${markets[m.market]}株 ・ 損益照合待ち　${esc(m.settling.join(" / "))}</p>${m.settling_estimates?.length?`<div class="note">照合待ちの値差 ・ 費用前、発注時為替で概算${Number.isFinite(m.settling_gross)?"　計 "+cash(m.settling_gross):"（一部のみ）"}<br>${m.settling_estimates.map(x=>esc(x.ticker)+" "+cash(x.yen)).join(" / ")}</div>${Number.isFinite(m.settling_net_estimate)?`<div class="note">照合待ちの計上見込　${cash(m.settling_net_estimate)} ・ 決済直前の為替、各値差の絶対額の1%を控除した推定</div>`:""}`:""}`:"")).join("")}</section>
-      <h2>これまでの確定損益</h2><section class="card"><div class="selRow"><b>米欧株 合計</b>${cash(live.length===2?sum(live,"total"):null)}</div>${settled}</section>
+      <h2>これまでの確定損益</h2><section class="card selSettled"><div class="selRow"><b>米欧株 合計</b>${cash(live.length===2?sum(live,"total"):null)}</div>${settled}</section>
       <h2>AIの成績くらべ（模擬売買）</h2>
       <section class="card selPaper"><div id="selBoard"></div></section>`;
     let market=store.get("obs.selMarket","US"), mode=store.get("obs.selMode","now");
@@ -2420,7 +2424,7 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
       '<div class="note" style="margin-top:8px">'+(archive?"分類を確認できた分です。過去の判定は当時のもので、追加研究の配分から除外しています。":"12/29開始の追加研究が対象。目標は提案件数の割合です。")+'</div>'+
       '<div class="rs-top"><h3>発案と検証</h3><select aria-label="発案者で絞り込み" id="rsAuthor" style="color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:12px;font:inherit;font-size:13px;min-height:36px;padding:4px 8px"><option value="">全発案者</option>'+options+'</select></div>'+
       (active||researchAuthor?'<div class="rs-top" style="margin-top:0"><small>'+esc(active?.name||"全分類")+' ・ '+rows.length+'件</small><button data-clear>解除</button></div>':'')+
-      (rows.length?rows.slice(0,researchLimit).map(x=>`<article class="rs-idea" style="overflow-wrap:anywhere;--tone:${tone(x.category)}"><div class="rs-meta"><strong><i></i>${x.author==="記録なし"?"発案者不明":esc(x.author)+" 発案"}</strong><span>${esc(archive?groups.find(g=>g.id===x.category)?.name:x.mode)}</span><time>${esc(archive?x.date:x.date.slice(5).replace("-","/"))}</time><span class="pill ${x.status==="提案"?"warn":""}">${esc(VERDICT[x.status]?.[1]||x.status)}</span></div><div>${esc(x.title)}</div>${x.note?'<div class="note">'+esc(x.note)+'</div>':""}</article>`).join(""):'<div class="empty">該当する提案はまだありません</div>')+
+      (rows.length?rows.slice(0,researchLimit).map(x=>`<article class="rs-idea" style="overflow-wrap:anywhere;--tone:${tone(x.category)}"><div class="rs-meta"><strong><i></i>${x.author==="記録なし"?"発案者不明":esc(x.author)+(x.variant?"（"+esc(x.variant)+"）":"")+" 発案"}</strong><span>${esc(archive?groups.find(g=>g.id===x.category)?.name:x.mode)}</span><time>${esc(archive?x.date:x.date.slice(5).replace("-","/"))}</time><span class="pill ${x.status==="提案"?"warn":""}">${esc(VERDICT[x.status]?.[1]||x.status)}</span></div><div>${esc(x.title)}</div>${x.note?'<div class="note">'+esc(x.note)+'</div>':""}</article>`).join(""):'<div class="empty">該当する提案はまだありません</div>')+
       (rows.length>researchLimit?'<button class="btn" data-next>さらに表示（残り'+(rows.length-researchLimit)+'件）</button>':'')+
       '<div class="note" style="margin-top:12px">'+(archive?"発案者は原資料で確認。検証担当のみ判明している場合は発案者不明と表示します。":"成績は費用を差し引いた検証値です。発案者は各案を最初に提出したAIです。")+'</div>';
     box.onclick=e=>{
