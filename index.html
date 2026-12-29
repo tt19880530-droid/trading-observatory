@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./atlas-192.png">
 <link rel="manifest" href="./site.webmanifest">
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261229194445">
+<meta name="build" content="20261230001135">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
@@ -2745,7 +2745,22 @@ html,body{overscroll-behavior-y:contain}
     const groups=archive?p.groups.map(g=>({...g,count:items.filter(x=>x.category===g.id).length})):p.groups;
     if(!names.has(researchAuthor)) researchAuthor="";
     const active=groups.find(g=>g.id===researchGroup);
-    const rows=items.filter(x=>(!active||x.category===active.id)&&(!researchAuthor||authors(x).includes(researchAuthor)));
+    const filtered=items.filter(x=>(!active||x.category===active.id)&&(!researchAuthor||authors(x).includes(researchAuthor)));
+    const merged=new Map();
+    if(!archive) for(const x of filtered) {
+      const key=x.group||x;
+      const prev=merged.get(key);
+      if(!prev) merged.set(key,{...x,count:1});
+      else {
+        prev.count++;
+        prev.author=[...new Set([...authors(prev),...authors(x)])].join("＋");
+        prev.mode="関連提案 "+prev.count+"件";
+      }
+    }
+    const rows=archive?filtered:[...merged.values()];
+    if(!archive) rows.sort((a,b)=>Number.isFinite(b.edge)&&Number.isFinite(a.edge)?b.edge-a.edge:Number(Number.isFinite(b.edge))-Number(Number.isFinite(a.edge)));
+    const counts=["提案","検証中","継続","採用候補","採用","見送り"].map(k=>[k,rows.filter(x=>x.status===k).length]).filter(x=>x[1]);
+    const activity=p.last?new Date(p.last).toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"";
     const tone=id=>["new","improve","edge","save"].includes(id)?"var(--r-"+id+")":"var(--muted)";
     const options=[...names].map(n=>'<option '+(n===researchAuthor?"selected":"")+'>'+esc(n)+'</option>').join("");
     box.innerHTML=(p.archive?.length?'<div class="tabs" style="margin-bottom:14px"><button data-scope="current" class="'+(!archive?'on':'')+'">追加研究</button><button data-scope="past" class="'+(archive?'on':'')+'">過去の研究 '+p.archive.length+'件</button></div>':'')+
@@ -2753,12 +2768,13 @@ html,body{overscroll-behavior-y:contain}
       '<div class="rs-bar" aria-hidden="true">'+groups.map(g=>'<i style="flex:'+Number(g.target)+';background:'+tone(g.id)+'"></i>').join("")+'</div>'+
       '<div class="rs-row rs-label"><span>分類で絞り込み</span><span>目標</span><span>提案数</span></div>')+
       groups.map(g=>`<button type="button" class="rs-row" data-group="${esc(g.id)}" aria-pressed="${active===g}" style="--tone:${tone(g.id)}"><span><i></i>${esc(g.name)}</span><b>${archive?"":Number(g.target)+"%"}</b><span>${Number(g.count)}件</span></button>`).join("")+
-      '<div class="note" style="margin-top:8px">'+(archive?"分類を確認できた分です。過去の判定は当時のもので、追加研究の配分から除外しています。":"12/29開始の追加研究が対象。目標は提案件数の割合です。")+'</div>'+
+      '<div class="note" style="margin-top:8px">'+(archive?"分類を確認できた分です。過去の判定は当時のもので、追加研究の配分から除外しています。":"全体 "+Number(p.themes||0)+"テーマ ・ 最終提案 "+esc(activity)+"<br>目標は提案数の割合です。関連案をまとめて表示します。")+'</div>'+
       '<div class="rs-top"><h3>発案と検証</h3><select aria-label="発案者で絞り込み" id="rsAuthor" style="color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:12px;font:inherit;font-size:13px;min-height:36px;padding:4px 8px"><option value="">全発案者</option>'+options+'</select></div>'+
+      (archive?"":'<div class="note" style="margin-bottom:12px">'+rows.length+'組　'+counts.map(([k,n])=>k+' '+n).join(' ／ ')+'</div>')+
       (active||researchAuthor?'<div class="rs-top" style="margin-top:0"><small>'+esc(active?.name||"全分類")+' ・ '+rows.length+'件</small><button data-clear>解除</button></div>':'')+
-      (rows.length?rows.slice(0,researchLimit).map(x=>`<article class="rs-idea" style="overflow-wrap:anywhere;--tone:${tone(x.category)}"><div class="rs-meta"><strong><i></i>${x.author==="記録なし"?"発案者不明":esc(x.author)+(x.variant?"（"+esc(x.variant)+"）":"")+" 発案"}</strong><span>${esc(archive?groups.find(g=>g.id===x.category)?.name:x.mode)}</span><time>${esc(archive?x.date:x.date.slice(5).replace("-","/"))}</time><span class="pill ${x.status==="提案"?"warn":""}">${esc(VERDICT[x.status]?.[1]||x.status)}</span></div><div>${esc(x.title)}</div>${x.note?'<div class="note">'+esc(x.note)+'</div>':""}</article>`).join(""):'<div class="empty">該当する提案はまだありません</div>')+
+      (rows.length?rows.slice(0,researchLimit).map(x=>`<article class="rs-idea" style="overflow-wrap:anywhere;--tone:${tone(x.category)}"><div class="rs-meta"><strong><i></i>${x.author==="記録なし"?"発案者不明":esc(x.author)+(x.variant?"（"+esc(x.variant)+"）":"")+" 発案"}</strong><span>${esc(archive?groups.find(g=>g.id===x.category)?.name:x.mode)}</span><time>${esc(archive?x.date:x.date.slice(5).replace("-","/"))}</time><span class="pill ${x.status==="提案"?"warn":""}">${esc(VERDICT[x.status]?.[1]||x.status)}</span></div><div>${esc(x.title)}</div>${!archive&&Number.isFinite(x.edge)?'<div>元本100万円換算・日平均差 '+esc(x.edge)+'円（模擬）</div>':""}${!archive&&x.status==="採用"?'<div>採用後の確定損益 '+(Number.isFinite(x.realized)?esc(x.realized)+'円':'未集計')+'</div>':""}${x.reviewer?'<div class="note">検証 '+esc(x.reviewer)+'</div>':""}${x.note?'<div class="note">'+esc(x.note)+'</div>':""}</article>`).join(""):'<div class="empty">該当する提案はまだありません</div>')+
       (rows.length>researchLimit?'<button class="btn" data-next>さらに表示（残り'+(rows.length-researchLimit)+'件）</button>':'')+
-      '<div class="note" style="margin-top:12px">'+(archive?"発案者は原資料で確認。検証担当のみ判明している場合は発案者不明と表示します。":"成績は費用を差し引いた検証値です。発案者は各案を最初に提出したAIです。")+'</div>';
+      '<div class="note" style="margin-top:12px">'+(archive?"発案者は原資料で確認。検証担当のみ判明している場合は発案者不明と表示します。":"比較できる案は同じ予算での費用後改善額順です。気配による試算と実績は分けて表示します。")+'</div>';
     box.onclick=e=>{
       const b=e.target.closest("button"); if(!b)return;
       if(b.hasAttribute("data-next")) researchLimit+=6;
