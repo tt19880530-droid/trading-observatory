@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./atlas-192.png">
 <link rel="manifest" href="./site.webmanifest">
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261229184200">
+<meta name="build" content="20261229191230">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
@@ -261,10 +261,10 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
 .strategy-info>*{min-width:0}
 .strategy-info b{color:var(--text);font-weight:600}
 #board{padding-top:12px}
-#boardGuide{border-top:1px solid var(--line);margin-top:6px}
-#boardGuide>summary{min-height:44px;text-decoration:none;color:var(--accent);justify-content:space-between;padding-right:5px}
-#boardGuide>summary::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
-#boardGuide[open]>summary::after{transform:rotate(225deg)}
+#strategyCard>.plain{border-top:1px solid var(--line);margin-top:6px}
+#strategyCard>.plain>summary{display:flex;min-height:44px;text-decoration:none;color:var(--accent);justify-content:space-between;padding-right:5px}
+#strategyCard>.plain>summary::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#strategyCard>.plain[open]>summary::after{transform:rotate(225deg)}
 #boardNotes>div{padding:10px 0 0;border-top:1px solid var(--line);font-size:13px}
 .board td button>span{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left}
 .board .strategy-lamp{margin-block:1px;padding-block:1px}
@@ -548,8 +548,10 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
       <p class="note">発見者を特定できない場合は、調査・検証または初期実装を担当したAIを表示します。</p>
       <div id="boardNotes"></div>
     </details>
-    <h3>その他の戦略・判定状況</h3>
-    <div id="additionalStrategies"></div>
+    <details class="plain">
+      <summary>その他の戦略・判定状況</summary>
+      <div id="additionalStrategies"></div>
+    </details>
     <h3>米国ETF戦略・判定状況</h3>
     <div id="etfStrategies"></div>
     <p class="note">DVY・HDVとTLT入札前ショートを除く米国ETFの枠は成績に応じて変動します。想定額は通常時の目安。年期待は想定額と想定回数の単純換算。余力不足や見送りで変わります。過去の検証結果は将来の収益を保証しません。</p>
