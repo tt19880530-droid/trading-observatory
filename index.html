@@ -461,6 +461,12 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
 .dr-attr strong,.dr-attr span{white-space:nowrap}
 .dr-score.dr-study{--ink:var(--muted);outline:1px dashed var(--muted);outline-offset:2px}
 .dr-part{display:block;padding:7px 0;border-top:1px solid var(--line);color:var(--text)}
+.dr-radar-wrap{display:flex;align-items:center;gap:12px;margin:8px 0 10px;padding:10px;border-radius:10px;background:color-mix(in srgb,var(--hue) 6%,var(--panel));border:1px solid var(--line)}
+.dr-radar{width:144px;height:132px;flex:0 0 144px;overflow:visible}
+.dr-radar text{font-size:9px;fill:var(--muted);font-weight:600}
+.dr-radar-list{flex:1;min-width:0;display:grid;gap:4px;font-size:11px;font-variant-numeric:tabular-nums}
+.dr-radar-list div{display:flex;justify-content:space-between;gap:6px;color:var(--muted)}
+.dr-radar-list b{color:var(--text);font-weight:600}
 @media(max-width:365px){#deck summary{padding:12px}.dr-top strong,.dr-nums{font-size:15px}.dr-top{gap:7px;grid-template-columns:36px minmax(0,1fr) 60px}.dr-filters button{padding:6px 8px}}
 </style>
 </head>
@@ -1896,11 +1902,57 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
     ["","coin","DOGE 急落反転","09:10〜・3日","急落後の短期反発を狙う","gmo_doge_flush"]
   ];
   const etfLabels=Object.fromEntries(atlasRoster.find(r=>r[0]==="usetf")[5].map(([p,t])=>["saxo_"+p,t]));
-  // Same scale for daily results and simulations. Five neutral observations
-  // reduce the impact of sparse evidence. Missing observations never count.
-  function deckScore(share,hit,n){
+  // Same scale for daily results and simulations. Bayesian shrinkage (n/(n+10))
+  // plus annual frequency cap sqrt(min(1, freqPerYear/12)) prevents rare 1-2x/yr
+  // strategies from outscoring high-frequency workhorses on raw WR/PF alone.
+  function deckYears(info){
+    if(typeof info!=="string")return 2;
+    const m=info.match(/(20\d{2})[〜~-](\d{2,4})年/);
+    if(m){const y1=+m[1],y2=m[2].length===2?2000+ +m[2]:+m[2];if(y2>=y1)return y2-y1+1;}
+    const m2=info.match(/(20\d{2})年以降/);
+    if(m2)return Math.max(1,2026- +m2[1]+1);
+    const m3=info.match(/(\d+)年間/);
+    if(m3)return Math.max(1,+m3[1]);
+    return 2;
+  }
+  function deckScore(share,hit,n,freqPerYear){
     if(![share,hit].every(x=>Number.isFinite(x)&&x>=0&&x<=1)||!Number.isInteger(n)||n<1)return null;
-    return Math.round(50+(60*share+40*hit-50)*n/(n+5));
+    const raw=60*share+40*hit-50;
+    const rel=n/(n+10);
+    const freq=Number.isFinite(freqPerYear)&&freqPerYear>0?Math.min(1,Math.sqrt(freqPerYear/12)):1;
+    const scale=raw>0?rel*freq:rel;
+    return Math.round(50+raw*scale);
+  }
+  function deckRadar(c){
+    const hasLive=c.live!=null&&c.s.n>0;
+    const share=hasLive?c.s.share:c.studyShare;
+    const hit=hasLive?c.s.hit:c.studyHit;
+    const n=hasLive?c.s.n:c.studyN;
+    const freq=hasLive?c.s.n*12:c.studyFreq;
+    if(share==null&&hit==null&&n==null)return "";
+    const clamp=v=>Math.max(0,Math.min(100,Math.round(v)));
+    const aShare=share!=null?clamp(share*100):50;
+    const aHit=hit!=null?clamp(hit*100):50;
+    const aFreq=freq!=null?clamp(100*Math.log1p(freq)/Math.log1p(60)):25;
+    const aConf=n!=null?clamp(100*n/(n+30)):20;
+    const aLive=c.live!=null?clamp(c.live):Number.isFinite(c.real)?clamp(50+45*c.real/(Math.abs(c.real)+20000)):50;
+    const axes=[
+      ["利益比",aShare,share!=null?Math.round(share*100)+"%":"—"],
+      ["勝率",aHit,hit!=null?Math.round(hit*100)+"%":"—"],
+      ["頻度",aFreq,freq!=null?(freq>=10?Math.round(freq)+"回/年":freq.toFixed(1)+"回/年"):"—"],
+      ["根拠",aConf,n!=null?n+"件":"—"],
+      ["実績",aLive,c.live!=null?c.live+"点":Number.isFinite(c.real)?signed(c.real):"未集計"]
+    ];
+    const cx=72,cy=68,R=46;
+    const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/5;return [cx+r*Math.cos(a),cy+r*Math.sin(a)];};
+    const poly=vals=>vals.map((v,i)=>pt(i,R*v/100).map(x=>x.toFixed(1)).join(",")).join(" ");
+    const rings=[33,66,100].map(p=>`<polygon points="${poly([p,p,p,p,p])}" fill="none" stroke="var(--line)" stroke-width="1"/>`).join("");
+    const spokes=axes.map((_,i)=>{const [x,y]=pt(i,R);return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`;}).join("");
+    const labels=axes.map(([lbl],i)=>{const [x,y]=pt(i,R+13);const anc=Math.abs(x-cx)<6?"middle":x>cx?"start":"end";return `<text x="${x.toFixed(1)}" y="${(y+3).toFixed(1)}" text-anchor="${anc}">${lbl}</text>`;}).join("");
+    const shape=`<polygon points="${poly(axes.map(a=>a[1]))}" fill="var(--hue)" fill-opacity=".24" stroke="var(--hue)" stroke-width="1.8" stroke-linejoin="round"/>`;
+    const dots=axes.map(([,v],i)=>{const [x,y]=pt(i,R*v/100);return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.4" fill="var(--hue)"/>`;}).join("");
+    const rows=axes.map(([lbl,v,txt])=>`<div><span>${lbl}</span><b>${esc(txt)} (${v})</b></div>`).join("");
+    return `<div class="dr-radar-wrap"><svg class="dr-radar" viewBox="0 0 144 136" role="img" aria-label="5軸能力図">${rings}${spokes}${shape}${dots}${labels}</svg><div class="dr-radar-list">${rows}</div></div>`;
   }
   function deckChild(days,keys,group,id,f){
     const perDay={}, jp=group==="jps", account=jp?null:f.etf_breakdown?.[id];
@@ -1934,7 +1986,7 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
       net+=v;peak=Math.max(peak,net);dd=Math.max(dd,peak-net);curve.push(net);
     }
     const n=active.length, hit=n?wins/n:null, share=n?gain/(gain+loss):null;
-    const score=valid.length===30?deckScore(share,hit,n):null;
+    const score=valid.length===30?deckScore(share,hit,n,n*12):null;
     return {n,wins,net:valid.length===30?net:null,hit,share,score,dd,curve,valid:valid.length};
   }
   function deckCurve(s){
@@ -1964,12 +2016,15 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
         const eff=f.capital_efficiency?.rows?.find(x=>x.lane===lane);
         const research=ranks.filter(x=>x.status?.startsWith("本番")&&x.module===module+"_live"&&!sub);
         const [share,hit,n,info]=f.deck_samples?.[id]||[];
-        const theory=deckScore(share,hit,n);
+        const studyYears=deckYears(info);
+        const studyFreq=Number.isInteger(n)&&n>0?n/studyYears:null;
+        const theory=deckScore(share,hit,n,studyFreq);
         const live=s.score;
         const score=live??theory;
         const rule=grouped?heading+" ・ "+(parent==="jps"?"決済ベース":"戦略別台帳"):description;
         cards.push({id,key,name,market,clock,rule,state,s,real,eff,research,child,score,live,theory,
-          study:theory==null?"":info+" ・ "+n+"件 ・ 利益比率"+Math.round(share*100)+"% ・ 勝率"+Math.round(hit*100)+"%"});
+          studyShare:share??null,studyHit:hit??null,studyN:n??null,studyFreq,
+          study:theory==null?"":info+" ・ "+n+"件（年"+(studyFreq>=10?Math.round(studyFreq):studyFreq.toFixed(1))+"回） ・ 利益比率"+Math.round(share*100)+"% ・ 勝率"+Math.round(hit*100)+"%"});
       }
     }
     const st=deckState;
@@ -1978,7 +2033,7 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
       <div class="dr-tools"><input type="search" aria-label="戦略を検索" placeholder="戦略名・銘柄で検索" value="${esc(st.q)}"><select aria-label="並び順">${Object.entries({score:"共通スコア順",live:"実績点順",theory:"検証点順",net:"期間損益順",real:"累計損益順",avg:"日次効率順",n:"変動日数順"}).map(([k,t])=>`<option value="${k}" ${st.order===k?"selected":""}>${t}</option>`).join("")}</select></div>
       <div class="dr-filters">${Object.entries({"":["すべて"],...guild}).map(([k,[t]])=>`<button type="button" data-kind="${k}" aria-pressed="${st.market===k}">${t}</button>`).join("")}</div>
       <div class="dr-caption"><span>${dates} ・ <span id="drCount"></span></span><button type="button" id="drExplain">スコアの見方 ⓘ</button></div>
-      <div id="drHelp" hidden class="card">全戦略で同じ計算です。利益合計÷損益の絶対額合計に60点、プラスの割合に40点を配分。少数の全勝・全敗に偏らないよう、件数に応じて50点に寄せます。共通点＝50＋（素点−50）×件数÷（件数＋5）。<br><br>実線は直近30日の実績で損益が動いた日を集計。実績がない場合や日次欠測時は破線で過去検証の点数を表示します。検証は取引や条件別の集計で、実績と期間・費用・保有時間が異なります。実績点順・検証点順に切り替えると、該当する点数だけを表示します。平均値だけで勝敗が分からないときは採点対象外です。売買の勝率や将来の期待値とは異なります。<br><br>期間損益と折れ線は当日を除く日次増減、累計は当日まで。概要と同じく含み損益・推定を含みます。日別の勝敗は損益が動いた日のみ。効率は変動日あたりの損益。最大下落は期間中の日次累積のピークからの下落額です。<br><br>共用枠は台帳の戦略別に表示。日本個別株は決済分のみ。個別の損益や状態が未連携のときは未集計・設定ありと表示します。時間帯は通常日の目安です。海外は現地時間、ほかは日本時間です。発注や保有の保証はありません。</div>
+      <div id="drHelp" hidden class="card">全戦略で同じ計算です。利益合計÷損益の絶対額合計に60点、プラスの割合に40点を配分。少数の全勝・全敗や年1〜2回の超低頻度戦略が高得点に偏らないよう、件数補正（件数÷（件数＋10））と年間頻度補正（√（min(1, 年間回数÷12)））をプラス側に掛けて50点へ寄せます。<br><br>詳細を開くと5軸能力図（利益比・勝率・頻度・根拠・実績）を表示し、高頻度主力型と低頻度スナイパー型の違いを一目で比較できます。<br><br>実線は直近30日の実績で損益が動いた日を集計。実績がない場合や日次欠測時は破線で過去検証の点数を表示します。検証は取引や条件別の集計で、実績と期間・費用・保有時間が異なります。実績点順・検証点順に切り替えると、該当する点数だけを表示します。平均値だけで勝敗が分からないときは採点対象外です。売買の勝率や将来の期待値とは異なります。<br><br>期間損益と折れ線は当日を除く日次増減、累計は当日まで。概要と同じく含み損益・推定を含みます。日別の勝敗は損益が動いた日のみ。効率は変動日あたりの損益。最大下落は期間中の日次累積のピークからの下落額です。<br><br>共用枠は台帳の戦略別に表示。日本個別株は決済分のみ。個別の損益や状態が未連携のときは未集計・設定ありと表示します。時間帯は通常日の目安です。海外は現地時間、ほかは日本時間です。発注や保有の保証はありません。</div>
       <div id="drGrid"></div>`;
     const grid=$("drGrid");
     const rate=v=>v==null?"—":Math.round(100*v)+"%";
@@ -2004,7 +2059,7 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
         ${simulated?`<div class="dr-time">${esc(study)}</div>`:""}
         ${s.n&&complete?meter("利益比率",s.share)+meter("プラス日率",s.hit):""}
         <div class="dr-foot"><span>${note}</span><span>詳細 <i>⌄</i></span></div></summary>
-        <div class="dr-body">${key?`<b>${rule}</b>`:""}
+        <div class="dr-body">${deckRadar(c)}${key?`<b>${rule}</b>`:""}
         ${s.n&&complete?`<div class="dr-nums">${stat("効率／変動日",signed(avg),cls(avg))}${stat("最大下落",yen(s.dd))}</div>`:""}
         ${Number.isFinite(eff?.yen_per_10k_hour)?`<p>推定証拠金1万円・1時間あたり ${eff.yen_per_10k_hour.toFixed(2)}円（計測全期間）</p>`:""}
         ${f.routing?.hints?.[id]?`<p>${esc(f.routing.hints[id])}</p>`:""}
