@@ -1848,7 +1848,7 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
       (!parts.length?'<div class="note">個別明細未取得。日計には含み損益の変化を含みます。</div>':
        !split?'<div class="note">明細は建玉ごとの損益です。日計には含み損益の変化を含みます。</div>':"");
   }
-  // One row per accounting unit. Never attribute a pooled result to its constituents.
+  // One card per strategy. Only attributed records flow into shared-book cards.
   const guild = {
     jp:["日本株","#41dabe","M5 9Q20 14 35 9M8 16H32M13 12L11 31M27 12L29 31M20 12V16M7 29L17 21L22 25L26 22L33 29"],
     us:["米国株","#77adff","M7 27L15 19L21 24L32 11M24 11H32V19M10 31H31M12 11V16M9.5 13.5H14.5"],
@@ -1870,7 +1870,7 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
     ["soxx","us","半導体の急落反発","米国 寄り・5営業日","急落局面でSOXXの戻りを狙う","us_crash_rebound"],
     ["slot","us","決算後ドリフト","米国・決算発表後など","米IT決算後の継続上昇などを狙う共用枠","us_pead_it"],
     ["jps","jp","日本個別株","09:00〜15:25頃","東京市場の個別材料と米国からの波及を利用",[
-      ["jp_miners","住友鉱山・電線株・決算上昇率売り","寄り後〜15時頃"],["jp_web_ai_news","日本株AIニュース","09:06〜15:25"],["kioxia_nvda_drop","キオクシア・米半導体安","09:02〜15:00"],["jp_semis_pocket","半導体の相対安","09:00〜15:00"]]],
+      ["jp_miners","住友鉱山 5713","寄り後〜15時頃","jp_5713"],["jp_miners","電線株売り 5801・5802・5803","09:20〜前場または15時頃","jp_wire"],["jp_miners","決算上昇率売り","09:30〜15時頃","jp_rank"],["jp_web_ai_news","日本株AIニュース","09:06〜15:25"],["kioxia_nvda_drop","キオクシア・米半導体安","09:02〜15:00"],["jp_semis_pocket","半導体の相対安","09:00〜15:00"]]],
     ["usetf","etf","米国ETF・原油枠","米国 寄り・引け／商品市場","日中・夜間・月末の需給を組み合わせる",[
       ["xlk_monday_intraday","XLK 月曜買い","09:46〜15:52"],["xbi_intraday_rebound","XBI 急落反発","09:46〜15:54"],["ura_intraday_short","URA 急騰後の売り","10:00〜15:54"],
       ["xle_post_exdiv","XLE 配当落ち翌日","09:31〜引け前"],["div_etf_exdiv_short","DVY・HDV 配当落ち売り","09:46〜引け前"],
@@ -1896,34 +1896,32 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
     ["","coin","DOGE 急落反転","09:10〜・3日","急落後の短期反発を狙う","gmo_doge_flush"]
   ];
   const etfLabels=Object.fromEntries(atlasRoster.find(r=>r[0]==="usetf")[5].map(([p,t])=>["saxo_"+p,t]));
-  function deckModel(data,rows){
-    if(data?.length===3){
-      const [pf,win,label]=data;
-      if(!Number.isFinite(pf)||pf<0||!Number.isFinite(win)||win<0||win>1)return null;
-      return {title:"理論点",value:Math.round(60*pf/(1+pf)+40*win),info:label+" ・ 利益÷損失 "+pf.toFixed(2)+"倍 ・ 勝率"+(100*win).toFixed(1)+"%"};
-    }
-    const median=a=>{a.sort((x,y)=>x-y);return (a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2};
-    const modules=new Map();
-    for(const r of rows)if(Number.isFinite(r.net_bp)&&r.module){
-      if(!modules.has(r.module))modules.set(r.module,[]);
-      modules.get(r.module).push(r.net_bp);
-    }
-    const bp=data?.[0]??median([...modules.values()].map(median));
-    if(!Number.isFinite(bp))return null;
-    return {title:"値幅点",value:Math.round(50+50*bp/(50+Math.abs(bp))),info:(data?.[1]||("過去検証 "+modules.size+"戦略の中央値"))+" ・ 1回 "+(bp>0?"+":"")+bp.toFixed(1)+"bp"};
+  // Same scale for daily results and simulations. Five neutral observations
+  // reduce the impact of sparse evidence. Missing observations never count.
+  function deckScore(share,hit,n){
+    if(![share,hit].every(x=>Number.isFinite(x)&&x>=0&&x<=1)||!Number.isInteger(n)||n<1)return null;
+    return Math.round(50+(60*share+40*hit-50)*n/(n+5));
   }
-  function etfDetail(f,real,list){
-    const rows=Object.entries(f.etf_breakdown||{});
-    const title=p=>etfLabels[p]||p.replace(/^saxo_/,"");
-    const line=([p,x])=>`<div class="dr-part"><div class="dr-attr"><b>${esc(title(p))}</b><strong class="${cls(x.net)}">${Number.isFinite(x.net)?signed(x.net):"評価待ち"}</strong></div><small>${esc(x.tickers.join("・"))} ・ ${x.pending?"評価中":"確定"}</small></div>`;
-    const diff=Number.isFinite(real)&&rows.every(([,x])=>Number.isFinite(x.net))?real-rows.reduce((s,[,x])=>s+x.net,0):null;
-    return {preview:rows.length===1?title(rows[0][0]):rows.length?rows.length+"戦略に記帳あり":"",html:
-      "<h4>累計損益の内訳</h4>"+(rows.map(line).join("")||"個別の記帳なし")+
-      (Math.abs(diff)>.5?`<p>内訳との差 ${signed(diff)}（未配賦）</p>`:"")+
-      "<h4>稼働時間と検証値</h4>"+list.map(([p,t,w])=>{
-        const model=deckModel(null,(f.research?.ranking?.rows||[]).filter(r=>r.module==="saxo_"+p+"_live"&&r.status?.startsWith("本番")));
-        return `<div class="dr-part"><div class="dr-attr"><b>${t}</b><span>${model?"値幅点 "+model.value:""}</span></div><small>${w} ・ ${f.etf_breakdown?.["saxo_"+p]?"内訳に記載":p==="us_month_end_rebal"?"個別台帳未連携":"記帳なし"}</small></div>`;
-      }).join("")};
+  function deckChild(days,keys,group,id,f){
+    const perDay={}, jp=group==="jps", account=jp?null:f.etf_breakdown?.[id];
+    let total=0,count=0,unknown=false,pending=false;
+    for(const [date,d] of Object.entries(days)){
+      const parts=d.parts?.[group]||[], own=parts.filter(r=>r.strategy===id);
+      const values=own.map(r=>jp?r.net:r.change);
+      const missing=values.some(v=>!Number.isFinite(v))||parts.some(r=>!r.strategy);
+      const value=missing?null:values.reduce((a,v)=>a+v,0);
+      if(jp){
+        if(missing)unknown=true;
+        else total+=value;
+        count+=own.length;
+        pending ||= own.some(r=>r.state!=="確定");
+      }
+      perDay[date]={partial:d.partial,lane:{[id]:value}};
+    }
+    const real=jp?(unknown||!count?null:total):account?.net??null;
+    const stats=deckStats(perDay,keys,id);
+    if(!stats.n&&!Number.isFinite(real))stats.net=null;
+    return {s:stats,real,pending:jp?pending:account?.pending,tickers:account?.tickers||[]};
   }
   const deckState={market:"",order:"score",q:"",open:new Set()};
   function deckStats(days,keys,k) {
@@ -1936,7 +1934,7 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
       net+=v;peak=Math.max(peak,net);dd=Math.max(dd,peak-net);curve.push(net);
     }
     const n=active.length, hit=n?wins/n:null, share=n?gain/(gain+loss):null;
-    const score=n>=5&&valid.length===30?Math.round(100*(0.6*share+0.4*hit)):null;
+    const score=valid.length===30?deckScore(share,hit,n):null;
     return {n,wins,net:valid.length===30?net:null,hit,share,score,dd,curve,valid:valid.length};
   }
   function deckCurve(s){
@@ -1952,65 +1950,75 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
     const last=Object.keys(days).sort().at(-1), jobs=new Set(data), cards=[];
     const job=id=>/^(atlas|gmo)_/.test(id)?id:"saxo_"+id;
     const ranks=f.research?.ranking?.rows||[];
-    for(const [key,market,name,clock,rule,parts] of atlasRoster){
-      const list=(Array.isArray(parts)?parts:[[parts,name,clock]]).filter(([id])=>jobs.has(job(id))&&!["paper","stopped"].includes(f.routing?.lamps?.[job(id)]));
-      if(!list.length)continue;
-      const id=key||job(list[0][0]), lane=strategyLanes[id]||id;
-      const state=key&&key!=="usetf"?strategyStatus(key,null,f):list.length===1&&f.routing?.lamps?.[id]?strategyStatus(id,null,f):"configured";
-      if(["stopped","paper"].includes(state))continue;
-      const s=deckStats(days,keys,key);
-      const real=key?days[last]?.lcum?.[key]:null;
-      const eff=f.capital_efficiency?.rows?.find(x=>x.lane===lane);
-      const research=ranks.filter(x=>x.status?.startsWith("本番")&&list.some(([p])=>x.module===job(p)+"_live"));
-      const model=deckModel(f.strategy_studies?.[id],research);
-      cards.push({id,key,name,market,clock,rule,list,state,s,real,eff,research,model});
+    for(const [parent,market,heading,hours,description,parts] of atlasRoster){
+      const grouped=Array.isArray(parts);
+      for(const [p,name,clock,sub] of grouped?parts:[[parts,heading,hours]]){
+        const module=job(p);
+        if(!jobs.has(module)||["paper","stopped"].includes(f.routing?.lamps?.[module]))continue;
+        const key=grouped?"":parent,id=sub||key||module,lane=strategyLanes[id]||id;
+        const state=key?strategyStatus(key,null,f):!sub&&f.routing?.lamps?.[id]?strategyStatus(id,null,f):"configured";
+        if(["stopped","paper"].includes(state))continue;
+        const child=grouped?deckChild(days,keys,parent,id,f):null;
+        const s=child?.s||deckStats(days,keys,key);
+        const real=child?child.real:key?days[last]?.lcum?.[key]:null;
+        const eff=f.capital_efficiency?.rows?.find(x=>x.lane===lane);
+        const research=ranks.filter(x=>x.status?.startsWith("本番")&&x.module===module+"_live"&&!sub);
+        const [share,hit,n,info]=f.deck_samples?.[id]||[];
+        const theory=deckScore(share,hit,n);
+        const live=s.score;
+        const score=live??theory;
+        const rule=grouped?heading+" ・ "+(parent==="jps"?"決済ベース":"戦略別台帳"):description;
+        cards.push({id,key,name,market,clock,rule,state,s,real,eff,research,child,score,live,theory,
+          study:theory==null?"":info+" ・ "+n+"件 ・ 利益比率"+Math.round(share*100)+"% ・ 勝率"+Math.round(hit*100)+"%"});
+      }
     }
     const st=deckState;
     const dates=keys.length?keys[0].slice(5).replace("-","/")+" 〜 "+keys.at(-1).slice(5).replace("-","/"):"日次データ待ち";
-    box.innerHTML=`<div class="dr-head"><h2>戦略図鑑</h2><span>${cards.length}枠 ・ ${cards.reduce((n,c)=>n+c.list.length,0)}戦略</span></div>
-      <div class="dr-tools"><input type="search" aria-label="戦略を検索" placeholder="戦略名・銘柄で検索" value="${esc(st.q)}"><select aria-label="並び順">${Object.entries({score:"総合スコア順",theory:"理論点順",width:"値幅点順",net:"期間損益順",real:"累計損益順",avg:"日次効率順",n:"変動日数順"}).map(([k,t])=>`<option value="${k}" ${st.order===k?"selected":""}>${t}</option>`).join("")}</select></div>
+    box.innerHTML=`<div class="dr-head"><h2>戦略図鑑</h2><span>${cards.length}戦略 ・ ETF枠 ${cards.filter(c=>etfLabels[c.id]).length}件</span></div>
+      <div class="dr-tools"><input type="search" aria-label="戦略を検索" placeholder="戦略名・銘柄で検索" value="${esc(st.q)}"><select aria-label="並び順">${Object.entries({score:"共通スコア順",live:"実績点順",theory:"検証点順",net:"期間損益順",real:"累計損益順",avg:"日次効率順",n:"変動日数順"}).map(([k,t])=>`<option value="${k}" ${st.order===k?"selected":""}>${t}</option>`).join("")}</select></div>
       <div class="dr-filters">${Object.entries({"":["すべて"],...guild}).map(([k,[t]])=>`<button type="button" data-kind="${k}" aria-pressed="${st.market===k}">${t}</button>`).join("")}</div>
       <div class="dr-caption"><span>${dates} ・ <span id="drCount"></span></span><button type="button" id="drExplain">スコアの見方 ⓘ</button></div>
-      <div id="drHelp" hidden class="card">総合点は直近30日分の記帳実績です。プラス日の合計÷損益の絶対値合計を60点、プラス日数÷損益が動いた日数を40点として計算します。変動5日未満や日次欠測のときは破線で参考点を表示。<br><br>理論点は過去検証の総利益÷（総利益＋総損失の絶対額）に60点、勝率に40点を配分。値幅点は平均値幅しかない場合の別指標で、50＋50×平均bp÷（50＋平均bpの絶対値）。0bpで50点、＋50bpで75点。同じ戦略内の条件別中央値を取り、枠内でも中央値を使用。一部の枠は明記した代表戦略のみです。保有日数・リスク・件数は補正していません。検証の対象や費用条件は詳細に記載。各点数は別々に順位付けします。売買の勝率や将来の期待値とは異なります。<br><br>期間損益と折れ線は当日を除く日次増減、累計は当日まで。概要と同じく含み損益・推定を含みます。日別の勝敗は損益が動いた日のみ。効率は変動日あたりの損益。最大下落は期間中の日次累積のピークからの下落額です。<br><br>実行設定がある戦略を記帳枠ごとに表示。個別の損益や状態が未連携のときは未集計・設定ありと表示します。時間帯は通常日の目安です。海外は現地時間、ほかは日本時間です。発注や保有の保証はありません。</div>
+      <div id="drHelp" hidden class="card">全戦略で同じ計算です。利益合計÷損益の絶対額合計に60点、プラスの割合に40点を配分。少数の全勝・全敗に偏らないよう、件数に応じて50点に寄せます。共通点＝50＋（素点−50）×件数÷（件数＋5）。<br><br>実線は直近30日の実績で損益が動いた日を集計。実績がない場合や日次欠測時は破線で過去検証の点数を表示します。検証は取引や条件別の集計で、実績と期間・費用・保有時間が異なります。実績点順・検証点順に切り替えると、該当する点数だけを表示します。平均値だけで勝敗が分からないときは採点対象外です。売買の勝率や将来の期待値とは異なります。<br><br>期間損益と折れ線は当日を除く日次増減、累計は当日まで。概要と同じく含み損益・推定を含みます。日別の勝敗は損益が動いた日のみ。効率は変動日あたりの損益。最大下落は期間中の日次累積のピークからの下落額です。<br><br>共用枠は台帳の戦略別に表示。日本個別株は決済分のみ。個別の損益や状態が未連携のときは未集計・設定ありと表示します。時間帯は通常日の目安です。海外は現地時間、ほかは日本時間です。発注や保有の保証はありません。</div>
       <div id="drGrid"></div>`;
     const grid=$("drGrid");
     const rate=v=>v==null?"—":Math.round(100*v)+"%";
     const stat=(title,value,style="")=>`<div><small>${title}</small><b class="${style}">${value}</b></div>`;
     function card(c){
-      const {id,key,name,market,clock,rule,list,state,s,real,eff,research}=c;
-      const study=s.score==null?c.model:null, title=study?.title??(s.score==null?"未採点":"総合点");
-      const etf=key==="usetf"?etfDetail(f,real,list):null;
-      const [tag,color,icon]=guild[market], score=s.score??study?.value, pooled=key==="usetf"||key==="jps";
+      const {id,key,name,market,clock,rule,state,s,real,eff,research,child,study}=c;
+      const [tag,color,icon]=guild[market], scoredBy=st.order==="theory"?"theory":st.order==="live"?"live":"score";
+      const score=c[scoredBy], simulated=score!=null&&(scoredBy==="theory"||c.live==null);
+      const title=score==null?"対象外":simulated?"検証":"実績";
+      const measured=key||child;
       const badge=ageMin(f.generated_at)>15?"更新待ち":state==="configured"?"設定あり":lampLabels[state]||"確認中";
-      const complete=s.valid===30,avg=s.n?s.net/s.n:null;
-      const note=!key?"個別損益は未集計":!complete?"日次データ不足":!s.n?"期間中の損益変動なし":s.wins+"勝 "+(s.n-s.wins)+"敗（日別） ・ "+signed(avg)+"/日";
+      const complete=s.valid===30&&s.net!=null,avg=s.n&&complete?s.net/s.n:null;
+      const note=child&&real==null?(id==="saxo_us_month_end_rebal"?"個別台帳未連携":child.pending?"評価待ち":"個別記帳なし"):!measured?"個別損益は未集計":!complete?"日次データ不足":!s.n?"期間中の損益変動なし":s.wins+"勝 "+(s.n-s.wins)+"敗（日別） ・ "+signed(avg)+"/日";
       const meter=(label,val)=>`<div class="dr-meter"><span>${label}</span><i><i style="width:${rate(val)}"></i></i><b>${rate(val)}</b></div>`;
       const meta=f.strategy_details?.strategyMeta?.[id];
       return `<details class="dr-card" data-unit="${esc(id)}" style="--hue:${color}" ${st.open.has(id)?"open":""}><summary>
         <div class="dr-top"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 1L45 13V35L24 47L3 35V13Z" fill="currentColor" opacity=".13"/><path d="M24 2L44 14V34L24 46L4 34V14Z" fill="none" stroke="currentColor" opacity=".6"/><path transform="translate(4 4)" d="${icon}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>
           <div><small>${tag}　<span class="${state==="holding"?"pos":""}">${badge}</span></small><strong>${esc(name)}</strong></div>
-          <div class="dr-score${study?" dr-study":""}" style="--pct:${score??0}%" aria-label="${title} ${score??""}"><b>${score??"―"}</b><small>${title}</small></div></div>
+          <div class="dr-score${simulated?" dr-study":""}" style="--pct:${score??0}%" aria-label="${title} ${score??""}"><b>${score??"―"}</b><small>${title}</small></div></div>
         <div class="dr-time">◷ ${clock}</div>
-        ${key?`<div class="dr-nums">${stat("期間損益",complete?signed(s.net):"—",complete?cls(s.net):"")}${stat("累計",signed(real),cls(real))}${deckCurve(s)}</div>`:`<div class="dr-plain">${rule}</div>`}
-        ${etf?.preview?`<div class="dr-time">累計内訳 ・ ${esc(etf.preview)}</div>`:""}
-        ${study?`<div class="dr-time">${esc(study.info)}</div>`:""}
+        ${measured?`<div class="dr-nums">${stat("期間損益",complete?signed(s.net):"—",complete?cls(s.net):"")}${stat(child?.pending?"累計・見込":"累計",signed(real),cls(real))}${deckCurve(s)}</div>`:`<div class="dr-plain">${rule}</div>`}
+        ${child?`<div class="dr-time">${esc(rule)}${child.tickers.length?" ・ "+esc(child.tickers.join("／")):""}</div>`:""}
+        ${simulated?`<div class="dr-time">${esc(study)}</div>`:""}
         ${s.n&&complete?meter("利益比率",s.share)+meter("プラス日率",s.hit):""}
-        <div class="dr-foot"><span>${note}</span><span>${pooled?list.length+"戦略":"詳細"} <i>⌄</i></span></div></summary>
+        <div class="dr-foot"><span>${note}</span><span>詳細 <i>⌄</i></span></div></summary>
         <div class="dr-body">${key?`<b>${rule}</b>`:""}
         ${s.n&&complete?`<div class="dr-nums">${stat("効率／変動日",signed(avg),cls(avg))}${stat("最大下落",yen(s.dd))}</div>`:""}
         ${Number.isFinite(eff?.yen_per_10k_hour)?`<p>推定証拠金1万円・1時間あたり ${eff.yen_per_10k_hour.toFixed(2)}円（計測全期間）</p>`:""}
         ${f.routing?.hints?.[id]?`<p>${esc(f.routing.hints[id])}</p>`:""}
-        ${etf?etf.html:pooled?`<p>この枠の合計を表示。個別戦略への損益配分はありません。</p>`+list.map(([p,t,w])=>`<div class="dr-part"><b>${t}</b><small>${w}</small></div>`).join(""):""}
+        ${study?`<div class="dr-part"><b>過去検証 ${c.theory}点</b><small>${esc(study)}</small></div>`:""}
+        ${!study&&!research.length&&!key?`<p>比較に必要な利益・損失と勝敗の記録が不足しています。</p>`:""}
         ${research.length?'<h4>過去検証・参考値</h4>'+research.map(r=>`<div class="dr-part">${esc(r.name)}<small>${esc(r.per_trade)}</small></div>`).join(""):""}
-        ${!research.length&&meta&&!pooled?`<p>${esc(meta[0])}</p>`:""}</div></details>`;
+        ${!research.length&&meta&&!child?`<p>${esc(meta[0])}</p>`:""}</div></details>`;
     }
     function draw(){
-      const val=c=>["theory","width"].includes(st.order)?(c.s.score==null&&c.model?.title===(st.order==="theory"?"理論点":"値幅点")?c.model.value:null):st.order==="real"?c.real:st.order==="avg"?(c.s.n&&c.s.net!=null?c.s.net/c.s.n:null):c.s[st.order];
+      const val=c=>["score","theory","live","real"].includes(st.order)?c[st.order]:st.order==="avg"?(c.s.n&&c.s.net!=null?c.s.net/c.s.n:null):c.s[st.order];
       const q=st.q.trim().toLowerCase();
-      const rows=cards.filter(c=>(!st.market||st.market===c.market)&&[c.name,c.rule,c.clock,...c.list.flat(),...c.research.map(x=>x.name)].join(" ").toLowerCase().includes(q));
-      rows.sort((a,b)=>(val(b)??-Infinity)-(val(a)??-Infinity)|| (st.order==="score"&&a.s.score==null&&b.s.score==null?
-        Number(b.model?.title==="理論点")-Number(a.model?.title==="理論点")||(b.model?.value??-1)-(a.model?.value??-1):0)||b.s.n-a.s.n);
-      $("drCount").textContent=rows.length+"枠";
+      const rows=cards.filter(c=>(!st.market||st.market===c.market)&&[c.name,c.rule,c.clock,c.id,...c.research.map(x=>x.name)].join(" ").toLowerCase().includes(q));
+      rows.sort((a,b)=>(val(b)??-Infinity)-(val(a)??-Infinity)||b.s.n-a.s.n);
+      $("drCount").textContent=rows.length+"件";
       grid.innerHTML=rows.map(card).join("")||'<div class="empty">該当する戦略がありません</div>';
       grid.querySelectorAll("details").forEach(el=>el.ontoggle=()=>{if(el.isConnected)st.open[el.open?"add":"delete"](el.dataset.unit);});
     }
