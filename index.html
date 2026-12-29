@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trading Observatory</title>
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261229104151">
+<meta name="build" content="20261229105351">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
@@ -2398,32 +2398,37 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
           <span class="k">補足</span><span class="v">${esc(r.basis || "—")}</span>${r.folder ? `<span class="k">報告</span><span class="v">${esc(r.folder)}</span>` : ""}</div></details>`).join("")}`;
   }
 
-  let researchGroup="", researchAuthor="", researchLimit=6;
+  let researchGroup="", researchAuthor="", researchLimit=6, showArchive=false;
   function drawPortfolio(p) {
     const box=$("resPortfolio");
     if (!box) return;
     if (!p?.groups?.length) { box.innerHTML='<div class="note">研究配分の更新を待っています</div>'; return; }
-    const groups=p.groups, items=p.items||[], names=new Set(items.map(x=>x.author));
+    const archive=showArchive && p.archive?.length, items=(archive?p.archive:p.items)||[];
+    const authors=x=>x.author.split("＋");
+    const names=new Set(items.flatMap(authors));
+    const groups=archive?p.groups.map(g=>({...g,count:items.filter(x=>x.category===g.id).length})):p.groups;
     if(!names.has(researchAuthor)) researchAuthor="";
     const active=groups.find(g=>g.id===researchGroup);
-    const rows=items.filter(x=>(!active||x.category===active.id)&&(!researchAuthor||x.author===researchAuthor));
+    const rows=items.filter(x=>(!active||x.category===active.id)&&(!researchAuthor||authors(x).includes(researchAuthor)));
     const tone=id=>["new","improve","edge","save"].includes(id)?"var(--r-"+id+")":"var(--muted)";
     const options=[...names].map(n=>'<option '+(n===researchAuthor?"selected":"")+'>'+esc(n)+'</option>').join("");
-    box.innerHTML='<div class="rs-head"><h2>研究の配分</h2><small>AIの提案 '+Number(p.total)+'件</small></div>'+
+    box.innerHTML=(p.archive?.length?'<div class="tabs" style="margin-bottom:14px"><button data-scope="current" class="'+(!archive?'on':'')+'">追加研究</button><button data-scope="past" class="'+(archive?'on':'')+'">過去の研究 '+p.archive.length+'件</button></div>':'')+
+      (archive?'<div class="rs-head"><h2>過去の研究</h2><small>発案者判明 '+items.filter(x=>x.author!=="記録なし").length+'件</small></div>':'<div class="rs-head"><h2>研究の配分</h2><small>AIの提案 '+Number(p.total)+'件</small></div>'+
       '<div class="rs-bar" aria-hidden="true">'+groups.map(g=>'<i style="flex:'+Number(g.target)+';background:'+tone(g.id)+'"></i>').join("")+'</div>'+
-      '<div class="rs-row rs-label"><span>分類で絞り込み</span><span>目標</span><span>提案数</span></div>'+
-      groups.map(g=>`<button type="button" class="rs-row" data-group="${esc(g.id)}" aria-pressed="${active===g}" style="--tone:${tone(g.id)}"><span><i></i>${esc(g.name)}</span><b>${Number(g.target)}%</b><span>${Number(g.count)}件</span></button>`).join("")+
-      '<div class="note" style="margin-top:8px">12/29開始の追加研究が対象。目標は提案件数の割合です。</div>'+
+      '<div class="rs-row rs-label"><span>分類で絞り込み</span><span>目標</span><span>提案数</span></div>')+
+      groups.map(g=>`<button type="button" class="rs-row" data-group="${esc(g.id)}" aria-pressed="${active===g}" style="--tone:${tone(g.id)}"><span><i></i>${esc(g.name)}</span><b>${archive?"":Number(g.target)+"%"}</b><span>${Number(g.count)}件</span></button>`).join("")+
+      '<div class="note" style="margin-top:8px">'+(archive?"分類を確認できた分です。過去の判定は当時のもので、追加研究の配分から除外しています。":"12/29開始の追加研究が対象。目標は提案件数の割合です。")+'</div>'+
       '<div class="rs-top"><h3>発案と検証</h3><select aria-label="発案者で絞り込み" id="rsAuthor" style="color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:12px;font:inherit;font-size:13px;min-height:36px;padding:4px 8px"><option value="">全発案者</option>'+options+'</select></div>'+
       (active||researchAuthor?'<div class="rs-top" style="margin-top:0"><small>'+esc(active?.name||"全分類")+' ・ '+rows.length+'件</small><button data-clear>解除</button></div>':'')+
-      (rows.length?rows.slice(0,researchLimit).map(x=>`<article class="rs-idea" style="--tone:${tone(x.category)}"><div class="rs-meta"><strong><i></i>${esc(x.author)} 発案</strong><span>${esc(x.mode)}</span><time>${esc(x.date.slice(5).replace("-","/"))}</time><span class="pill ${x.status==="提案"?"warn":""}">${esc(x.status)}</span></div><div>${esc(x.title)}</div>${x.note?'<div class="note">'+esc(x.note)+'</div>':""}</article>`).join(""):'<div class="empty">該当する提案はまだありません</div>')+
+      (rows.length?rows.slice(0,researchLimit).map(x=>`<article class="rs-idea" style="overflow-wrap:anywhere;--tone:${tone(x.category)}"><div class="rs-meta"><strong><i></i>${x.author==="記録なし"?"発案者不明":esc(x.author)+" 発案"}</strong><span>${esc(archive?groups.find(g=>g.id===x.category)?.name:x.mode)}</span><time>${esc(archive?x.date:x.date.slice(5).replace("-","/"))}</time><span class="pill ${x.status==="提案"?"warn":""}">${esc(VERDICT[x.status]?.[1]||x.status)}</span></div><div>${esc(x.title)}</div>${x.note?'<div class="note">'+esc(x.note)+'</div>':""}</article>`).join(""):'<div class="empty">該当する提案はまだありません</div>')+
       (rows.length>researchLimit?'<button class="btn" data-next>さらに表示（残り'+(rows.length-researchLimit)+'件）</button>':'')+
-      '<div class="note" style="margin-top:12px">成績は費用を差し引いた検証値です。発案者は各案を最初に提出したAIです。</div>';
+      '<div class="note" style="margin-top:12px">'+(archive?"発案者は原資料で確認。検証担当のみ判明している場合は発案者不明と表示します。":"成績は費用を差し引いた検証値です。発案者は各案を最初に提出したAIです。")+'</div>';
     box.onclick=e=>{
       const b=e.target.closest("button"); if(!b)return;
       if(b.hasAttribute("data-next")) researchLimit+=6;
       else { researchLimit=6;
-        if(b.hasAttribute("data-clear")){researchGroup="";researchAuthor="";}
+        if(b.dataset.scope){showArchive=b.dataset.scope==="past";researchGroup="";researchAuthor="";}
+        else if(b.hasAttribute("data-clear")){researchGroup="";researchAuthor="";}
         else researchGroup=b.dataset.group===researchGroup?"":b.dataset.group;
       }
       drawPortfolio(p);
@@ -2440,7 +2445,7 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
     const rows = (resData.results || []).filter((x) => resFilter === "ALL" || x.verdict === resFilter);
     $("resList").innerHTML = rows.length ? rows.map((x) => {
       const v = VERDICT[x.verdict] || ["warn", x.verdict];
-      return `<details><summary><span class="pill ${v[0]}">${v[1]}</span> ${esc(x.idea)} <span class="muted" style="font-size:11px">${esc(x.date)}</span></summary>
+      return `<details><summary><span class="pill ${v[0]}">${v[1]}</span> ${esc(x.idea)} <span class="muted" style="font-size:11px">${esc(resData.portfolio?.groups?.find(g=>g.id===x.category)?.name||"")}</span> <span class="muted" style="font-size:11px">${esc(x.date)}</span></summary>
         <div class="note" style="margin:6px 0 10px">${esc(x.key)}${x.folder ? `<br>報告: docs/research/ideas/${esc(x.folder)}` : ""}</div></details>`;
     }).join("") : '<div class="empty">該当なし</div>';
     $("resList").insertAdjacentHTML("afterbegin", `<div class="note">表示は直近${resData.results?.length || 0}件から絞込み ${rows.length}件。全期間${total}件の過去分をこの画面から取得する機能はありません。</div>`);
