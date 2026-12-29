@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./atlas-192.png">
 <link rel="manifest" href="./site.webmanifest">
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261229191230">
+<meta name="build" content="20261229194445">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
@@ -482,6 +482,9 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
 .dr-radar-list div{display:flex;justify-content:space-between;gap:6px;color:var(--muted)}
 .dr-radar-list b{color:var(--text);font-weight:600}
 @media(max-width:365px){#deck summary{padding:12px}.dr-top strong,.dr-nums{font-size:15px}.dr-top{gap:7px;grid-template-columns:36px minmax(0,1fr) 60px}.dr-filters button{padding:6px 8px}}
+html,body{overscroll-behavior-y:contain}
+.pullNote{position:fixed;z-index:9999;left:50%;transform:translateX(-50%);padding:7px 15px;font-size:13px;font-weight:650;color:var(--accent);background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:0 5px 24px #0003;pointer-events:none;white-space:nowrap}
+.pullNote[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -3298,6 +3301,55 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
   $("settingsBtn").onclick = () => { const c = cfg(); $("sToken").value = c.token; $("sRepo").value = c.repo; $("sBranch").value = c.branch; dlg.showModal(); };
   $("sCancel").onclick = () => dlg.close();
   $("sSave").onclick = () => { store.set("obs.token", $("sToken").value.trim()); store.set("obs.repo", $("sRepo").value.trim()); store.set("obs.branch", $("sBranch").value.trim()); dlg.close(); load(); };
+  // Top-edge refresh. Leave horizontal navigation, controls and nested scrolling alone.
+  function bindPullRefresh(refresh) {
+    let touch = null, running = false;
+    const tag = document.createElement('div');
+    tag.className = 'pullNote';
+    tag.setAttribute('aria-hidden','true');
+    document.body.appendChild(tag);
+    function cancel() {
+      touch = null;
+      if (!running) tag.hidden = true;
+    }
+    cancel();
+    document.addEventListener('touchstart', e => {
+      cancel();
+      if (running || e.touches.length !== 1 || window.scrollY > 0 ||
+          (window.visualViewport?.scale || 1) > 1.05 ||
+          e.target.closest('input,textarea,select,button,a,summary,dialog,[contenteditable],svg[role="img"]')) return;
+      for (let node=e.target; node && node!==document.body; node=node.parentElement) {
+        if (node.scrollHeight>node.clientHeight && /auto|scroll/.test(getComputedStyle(node).overflowY)) return;
+      }
+      const p=e.touches[0];
+      if (p.clientX<20 || p.clientX>innerWidth-20) return;
+      touch={x:p.clientX,y:p.clientY,active:false,ready:false};
+    }, {passive:true});
+    document.addEventListener('touchmove', e => {
+      if (!touch) return;
+      if (e.touches.length!==1 || window.scrollY>0) return cancel();
+      const p=e.touches[0], dx=Math.abs(p.clientX-touch.x), dy=p.clientY-touch.y;
+      if (!touch.active && Math.max(dx,Math.abs(dy))<7) return;
+      if (dy<=0 || dx>dy*.75) return cancel();
+      if (e.cancelable) e.preventDefault();
+      touch.active=true;
+      touch.ready=dy>=82;
+      tag.hidden=false;
+      tag.style.top='calc(env(safe-area-inset-top, 0px) + '+Math.round(Math.min(64,dy*.65))+'px)';
+      tag.textContent=touch.ready?'↑ 離して更新':'↓ 引っ張って更新';
+    },{passive:false});
+    document.addEventListener('touchcancel',cancel);
+    document.addEventListener('touchend',async e=>{
+      const go=touch?.ready && !running && !e.touches.length && window.scrollY<=0;
+      cancel();
+      if (!go) return;
+      running=true;
+      tag.textContent='更新中…';
+      tag.hidden=false;
+      try { await refresh(); } finally { running=false; cancel(); }
+    });
+  }
+  bindPullRefresh(manualRefresh);
   $("refresh").onclick = manualRefresh;
   // Mobile browser toolbars change height on scroll. Charts only depend on width.
   let lastWidth = innerWidth, resizeFrame;
