@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./atlas-192.png">
 <link rel="manifest" href="./site.webmanifest">
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261230001135">
+<meta name="build" content="20261230010459">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
@@ -446,7 +446,9 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
 #deck summary{display:block;cursor:pointer;list-style:none;padding:14px 16px 11px}
 #deck summary::-webkit-details-marker{display:none}
 .dr-top{display:grid;grid-template-columns:43px minmax(0,1fr) 60px;align-items:center;gap:10px}
-.dr-top svg{width:100%;color:var(--ink)}
+.dr-top svg{display:block;width:100%;max-width:39px;color:var(--ink)}
+.dr-emblem{display:grid;justify-items:center;gap:3px}
+.dr-no{color:var(--ink);font:600 10px/1.1 ui-monospace,monospace;letter-spacing:-.035em;white-space:nowrap;font-variant-numeric:tabular-nums}
 .dr-top small,.dr-nums small,.dr-part small{display:block;color:var(--muted);font-size:11px;font-weight:500}
 .dr-top small{color:var(--ink);margin-bottom:3px}
 .dr-top small span{color:var(--text)}
@@ -1936,6 +1938,22 @@ html,body{overscroll-behavior-y:contain}
     ["","coin","SOL 高値更新","09:05〜・10日","20日高値更新に追随","gmo_sol_breakout"],
     ["","coin","DOGE 急落反転","09:10〜・3日","急落後の短期反発を狙う","gmo_doge_flush"]
   ];
+  // Permanent catalog numbers. Keep retired IDs, assign new strategies the next unused number.
+  const deckNumbers = {
+    ainews:1, euai:2, nikkei:3, mnight:4,
+    fx:5, fxc:6, copy:7, arb:8,
+    soxx:9, slot:10, jp_5713:11, jp_wire:12,
+    jp_rank:13, saxo_jp_web_ai_news:14, saxo_kioxia_nvda_drop:15, saxo_jp_semis_pocket:16,
+    saxo_xlk_monday_intraday:17, saxo_xbi_intraday_rebound:18, saxo_ura_intraday_short:19, saxo_xle_post_exdiv:20,
+    saxo_div_etf_exdiv_short:21, saxo_qqq_credit_shock:22, saxo_iwm_vvix:23, saxo_ewj_vix:24,
+    saxo_qqq_2down_overnight:25, saxo_gdxj_ibs_overnight:26, saxo_ewy_ibs_overnight:27, saxo_xbi_spy_pair:28,
+    saxo_gld_tom:29, saxo_gdx_tom:30, saxo_copx_tom:31, saxo_ewz_breakout:32,
+    saxo_us_month_end_rebal:33, saxo_tlt_month_end_rebal:34, saxo_tlt_10y_auction_short:35, saxo_brent_preroll_short:36,
+    saxo_wti_roll:37, saxo_usdjpy_london_fix:38, saxo_jp_adr_residual:39, saxo_jp_revision21:40,
+    saxo_jp_esop_trust:41, saxo_jp_1489_additions:42, saxo_es_cnmv_buyback:43, saxo_de_muv2_buyback:44,
+    saxo_mtum_degross:45, saxo_latam_holiday:46, saxo_slv_china_holiday:47, gmo_crypto_qstart:48,
+    gmo_crypto_prenfp_short:49, gmo_crypto_thu_short:50, gmo_sol_breakout:51, gmo_doge_flush:52,
+  };
   const etfLabels=Object.fromEntries(atlasRoster.find(r=>r[0]==="usetf")[5].map(([p,t])=>["saxo_"+p,t]));
   // Same scale for daily results and simulations. Expectancy-consistent raw score
   // 100*(share - 0.5) guarantees PF=1.0 is always 50 (losing strategies never >50).
@@ -2065,7 +2083,7 @@ html,body{overscroll-behavior-y:contain}
         const score=rawCommon==null?null:realCap!=null?Math.min(rawCommon,realCap):rawCommon;
         const rule=grouped?heading+" ・ "+(parent==="jps"?"決済ベース":"戦略別台帳"):description;
         const freqTxt=studyFreq!=null?"（年"+(studyFreq>=10?Math.round(studyFreq):studyFreq.toFixed(1))+"回）":"";
-        cards.push({id,key,name,market,clock,rule,state,s,real,eff,research,child,score,live,theory,
+        cards.push({id,number:deckNumbers[id],key,name,market,clock,rule,state,s,real,eff,research,child,score,live,theory,
           studyShare:share??null,studyHit:hit??null,studyN:n??null,studyFreq,
           study:theory==null?"":info+" ・ "+n+"件"+freqTxt+" ・ 利益比率"+Math.round(share*100)+"% ・ 勝率"+Math.round(hit*100)+"%"});
       }
@@ -2073,7 +2091,7 @@ html,body{overscroll-behavior-y:contain}
     const st=deckState;
     const dates=keys.length?keys[0].slice(5).replace("-","/")+" 〜 "+keys.at(-1).slice(5).replace("-","/"):"日次データ待ち";
     box.innerHTML=`<div class="dr-head"><h2>戦略図鑑</h2><span>${cards.length}戦略 ・ ETF枠 ${cards.filter(c=>etfLabels[c.id]).length}件</span></div>
-      <div class="dr-tools"><input type="search" aria-label="戦略を検索" placeholder="戦略名・銘柄で検索" value="${esc(st.q)}"><select aria-label="並び順">${Object.entries({score:"共通スコア順",live:"実績点順",theory:"検証点順",net:"期間損益順",real:"累計損益順",avg:"日次効率順",n:"変動日数順"}).map(([k,t])=>`<option value="${k}" ${st.order===k?"selected":""}>${t}</option>`).join("")}</select></div>
+      <div class="dr-tools"><input type="search" aria-label="戦略を検索" placeholder="No.・戦略名・銘柄で検索" value="${esc(st.q)}"><select aria-label="並び順">${Object.entries({score:"共通スコア順",number:"No.順",live:"実績点順",theory:"検証点順",net:"期間損益順",real:"累計損益順",avg:"日次効率順",n:"変動日数順"}).map(([k,t])=>`<option value="${k}" ${st.order===k?"selected":""}>${t}</option>`).join("")}</select></div>
       <div class="dr-filters">${Object.entries({"":["すべて"],...guild}).map(([k,[t]])=>`<button type="button" data-kind="${k}" aria-pressed="${st.market===k}">${t}</button>`).join("")}</div>
       <div class="dr-caption"><span>${dates} ・ <span id="drCount"></span></span><button type="button" id="drExplain">スコアの見方 ⓘ</button></div>
       <div id="drHelp" hidden class="card">全戦略で同じ計算です。利益比率（総利益÷損益の絶対額合計）を基準とし、PF=1.0が必ず50点になるよう 100×(利益比率−0.5) を基本点にします（勝率は5軸能力図で確認）。少数の全勝・全敗や年1〜2回の超低頻度戦略が高得点に偏らないよう、件数補正（件数÷（件数＋10））と年間頻度補正（√（min(1, 年間回数÷12)）、年数不明時は0.5）をプラス側に掛けて50点へ寄せます。さらに実運用の累計損益が赤字の戦略は、共通スコアに累計実績点の上限キャップ（50点未満）を掛けます。<br><br>詳細を開くと5軸能力図（利益比・勝率・頻度・根拠・実績）を表示し、高頻度主力型と低頻度スナイパー型の違いを一目で比較できます。<br><br>実線は直近30日の実績で損益が動いた日を集計。実績がない場合や日次欠測時は破線で過去検証の点数を表示します。検証は取引や条件別の集計で、実績と期間・費用・保有時間が異なります。実績点順・検証点順に切り替えると、該当する点数だけを表示します。平均値だけで勝敗が分からないときは採点対象外です。売買の勝率や将来の期待値とは異なります。<br><br>期間損益と折れ線は当日を除く日次増減、累計は当日まで。概要と同じく含み損益・推定を含みます。日別の勝敗は損益が動いた日のみ。効率は変動日あたりの損益。最大下落は期間中の日次累積のピークからの下落額です。<br><br>共用枠は台帳の戦略別に表示。日本個別株は決済分のみ。個別の損益や状態が未連携のときは未集計・設定ありと表示します。時間帯は通常日の目安です。海外は現地時間、ほかは日本時間です。発注や保有の保証はありません。</div>
@@ -2093,7 +2111,7 @@ html,body{overscroll-behavior-y:contain}
       const meter=(label,val)=>`<div class="dr-meter"><span>${label}</span><i><i style="width:${rate(val)}"></i></i><b>${rate(val)}</b></div>`;
       const meta=f.strategy_details?.strategyMeta?.[id];
       return `<details class="dr-card" data-unit="${esc(id)}" style="--hue:${color}" ${st.open.has(id)?"open":""}><summary>
-        <div class="dr-top"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 1L45 13V35L24 47L3 35V13Z" fill="currentColor" opacity=".13"/><path d="M24 2L44 14V34L24 46L4 34V14Z" fill="none" stroke="currentColor" opacity=".6"/><path transform="translate(4 4)" d="${icon}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>
+        <div class="dr-top"><div class="dr-emblem"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 1L45 13V35L24 47L3 35V13Z" fill="currentColor" opacity=".13"/><path d="M24 2L44 14V34L24 46L4 34V14Z" fill="none" stroke="currentColor" opacity=".6"/><path transform="translate(4 4)" d="${icon}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg><span class="dr-no">No.${String(c.number??"—").padStart(c.number?3:1,"0")}</span></div>
           <div><small>${tag}　<span class="${state==="holding"?"pos":""}">${badge}</span></small><strong>${esc(name)}</strong></div>
           <div class="dr-score${simulated?" dr-study":""}" style="--pct:${score??0}%" aria-label="${title} ${score??""}"><b>${score??"―"}</b><small>${title}</small></div></div>
         <div class="dr-time">◷ ${clock}</div>
@@ -2113,9 +2131,10 @@ html,body{overscroll-behavior-y:contain}
     }
     function draw(){
       const val=c=>["score","theory","live","real"].includes(st.order)?c[st.order]:st.order==="avg"?(c.s.n&&c.s.net!=null?c.s.net/c.s.n:null):c.s[st.order];
-      const q=st.q.trim().toLowerCase();
-      const rows=cards.filter(c=>(!st.market||st.market===c.market)&&[c.name,c.rule,c.clock,c.id,...c.research.map(x=>x.name)].join(" ").toLowerCase().includes(q));
-      rows.sort((a,b)=>(val(b)??-Infinity)-(val(a)??-Infinity)||b.s.n-a.s.n);
+      const q=st.q.normalize("NFKC").trim().toLowerCase();
+      const number=q.match(/^(?:no\.?\s*|#)?(\d{1,3})$/);
+      const rows=cards.filter(c=>(!st.market||st.market===c.market)&&(number?c.number===Number(number[1]):[c.name,c.rule,c.clock,c.id,...c.research.map(x=>x.name)].join(" ").toLowerCase().includes(q)));
+      rows.sort((a,b)=>st.order==="number"?(a.number??Infinity)-(b.number??Infinity):(val(b)??-Infinity)-(val(a)??-Infinity)||b.s.n-a.s.n);
       $("drCount").textContent=rows.length+"件";
       grid.innerHTML=rows.map(card).join("")||'<div class="empty">該当する戦略がありません</div>';
       grid.querySelectorAll("details").forEach(el=>el.ontoggle=()=>{if(el.isConnected)st.open[el.open?"add":"delete"](el.dataset.unit);});
