@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trading Observatory</title>
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261229111125">
+<meta name="build" content="20261229113200">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
@@ -411,6 +411,54 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
 .rs-idea:last-child{border:0;padding-bottom:0}
 .rs-idea .note{margin:4px 0 0;font-size:12px;line-height:1.6}
 @media(max-width:365px){button.rs-row{font-size:12px}.rs-meta{gap:4px;font-size:11px}}
+#pageTabs button[data-p="overview"],#pageTabs button[data-p="ops"],#pageTabs button[data-p="strategy"],#pageTabs button[data-p="research"]{grid-column:span 3}
+@media(max-width:420px){#pageTabs button{font-size:clamp(11px,3.2vw,13px)}}
+#deck{font-variant-numeric:tabular-nums;margin:18px 0}
+#deck button,#deck input,#deck select{font-family:inherit;cursor:pointer}
+.dr-head,.dr-caption,.dr-foot,.dr-part{display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--muted);font-size:12px}
+.dr-head h2{font-size:21px;margin:0;color:var(--text);letter-spacing:.04em}
+.dr-tools{display:flex;gap:8px;margin:14px 0 9px}
+.dr-tools>*{min-width:0;border-radius:13px;border:1px solid var(--line);color:var(--text);background:var(--panel2);padding:9px;font-size:13px;min-height:42px}
+.dr-tools input{flex:1;font-size:16px}
+.dr-tools input::placeholder{color:var(--muted);font-size:13px}
+.dr-filters{display:flex;gap:5px;flex-wrap:wrap}
+.dr-filters button,#drExplain{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:20px;padding:7px 10px;min-height:34px;font-size:12px}
+.dr-filters button[aria-pressed=true]{background:var(--active);color:var(--accent);border-color:var(--accent)}
+.dr-caption{margin:6px 0}
+#drExplain{color:var(--accent);border:0;background:none;padding-inline:1px}
+#drHelp{font-size:13px;line-height:1.65;margin:0 0 12px}
+#drGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,338px),1fr));gap:14px;align-items:start}
+#deck .dr-card{--ink:color-mix(in srgb,var(--hue) 73%,var(--text));border:1px solid color-mix(in srgb,var(--hue) 26%,var(--line));background:radial-gradient(ellipse at 10% -10%,color-mix(in srgb,var(--hue) 15%,transparent),transparent 67%),var(--panel);box-shadow:inset 0 1px 0 var(--gleam),0 5px 15px var(--shade);padding:0;margin:0;border-radius:22px;min-width:0;overflow:hidden}
+#deck summary{display:block;cursor:pointer;list-style:none;padding:14px 16px 11px}
+#deck summary::-webkit-details-marker{display:none}
+.dr-top{display:grid;grid-template-columns:43px minmax(0,1fr) 60px;align-items:center;gap:10px}
+.dr-top svg{width:100%;color:var(--ink)}
+.dr-top small,.dr-nums small,.dr-part small{display:block;color:var(--muted);font-size:11px;font-weight:500}
+.dr-top small{color:var(--ink);margin-bottom:3px}
+.dr-top small span{color:var(--text)}
+.dr-top strong{font-size:17px;line-height:1.3;letter-spacing:.01em}
+.dr-score{border-radius:50%;width:60px;height:60px;display:flex;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(closest-side,var(--panel) 86%,transparent 89%),conic-gradient(var(--ink) var(--pct),var(--line) 0)}
+.dr-score b{font-size:23px;line-height:1.1;letter-spacing:-.04em}
+.dr-score small{margin:0;font-size:9px}
+.dr-time,.dr-plain,.dr-body{font-size:13px;line-height:1.6;color:var(--muted);margin-top:7px;font-weight:400}
+.dr-time{color:var(--text);font-size:12px}
+.dr-nums{display:grid;grid-template-columns:1fr 1fr .9fr;align-items:center;gap:6px;margin:12px 0;font-size:17px}
+.dr-nums b{white-space:nowrap;letter-spacing:-.025em}
+.dr-line{width:100%}
+.dr-meter{display:grid;grid-template-columns:6em 1fr 3.1em;align-items:center;gap:5px;font-size:11px;color:var(--muted);margin:7px 0;font-weight:500}
+.dr-meter i{display:block;border-radius:6px;height:6px;background:var(--line)}
+.dr-meter i i{background:var(--ink)}
+.dr-meter+.dr-meter i i{background:linear-gradient(90deg,var(--c2),var(--c3))}
+.dr-meter b{text-align:right;color:var(--text)}
+.dr-foot{border-top:1px solid var(--line);padding-top:8px;margin-top:12px;font-size:11px;font-weight:500}
+.dr-foot span:last-child{color:var(--ink)}
+.dr-foot i{display:inline-block;font:16px var(--sans)}
+.dr-card[open] .dr-foot i{transform:rotate(180deg)}
+.dr-body{padding:0 16px 14px;overflow-wrap:anywhere;margin:0}
+.dr-body b,.dr-body h4{color:var(--text)}
+.dr-body .dr-nums{grid-template-columns:1fr 1fr}
+.dr-part{display:block;padding:7px 0;border-top:1px solid var(--line);color:var(--text)}
+@media(max-width:365px){#deck summary{padding:12px}.dr-top strong,.dr-nums{font-size:15px}.dr-top{gap:7px;grid-template-columns:36px minmax(0,1fr) 60px}.dr-filters button{padding:6px 8px}}
 </style>
 </head>
 <body>
@@ -425,6 +473,7 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
   <nav class="tabs pagetabs" id="pageTabs" aria-label="表示切替">
     <button data-p="overview" class="on" aria-current="page">概要</button>
     <button data-p="ops">運用</button>
+    <button data-p="strategy">戦略</button>
     <button data-p="research">研究</button>
     <button data-p="ai" data-short="AI選定">AI選定</button>
     <button id="morePages" aria-expanded="false">その他⌄</button>
@@ -621,6 +670,7 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
   <section class="card" id="fpYears"></section>
   </div>
 
+  <div class="page" id="page-strategy" hidden><section id="deck"></section></div>
   <div class="page" id="page-research" hidden>
   <section class="card" id="resPortfolio"></section>
   <h2>いま走っている研究</h2>
@@ -1299,6 +1349,7 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
     if (!feed || painted.has(page)) return;
     const f = feed, hist = f.equity_history || [];
     switch (page) {
+      case "strategy": renderDeck(f); break;
       case "overview": {
         $("total").textContent = yen(f.total_equity_jpy);
         drawTrail(hist);
@@ -1793,6 +1844,142 @@ button.rs-row{background:none;color:var(--text);font:inherit;font-size:14px;min-
       (Math.abs(diff)>.5?`<div class="note">口座評価と銘柄別試算の差 ${signed(diff)}</div>`:"")+
       (!parts.length?'<div class="note">個別明細未取得。日計には含み損益の変化を含みます。</div>':
        !split?'<div class="note">明細は建玉ごとの損益です。日計には含み損益の変化を含みます。</div>':"");
+  }
+  // One row per accounting unit. Never attribute a pooled result to its constituents.
+  const guild = {
+    jp:["日本株","#41dabe","M5 9Q20 14 35 9M8 16H32M13 12L11 31M27 12L29 31M20 12V16M7 29L17 21L22 25L26 22L33 29"],
+    us:["米国株","#77adff","M7 27L15 19L21 24L32 11M24 11H32V19M10 31H31M12 11V16M9.5 13.5H14.5"],
+    eu:["欧州株","#b99bff","M6 15L20 8L34 15ZM10 19V27M17 19V27M23 19V27M30 19V27M7 31H33"],
+    fx:["為替","#f9c567","M6 15H33L26 8M34 25H7L14 32M17 11L14 15L17 19M23 21L26 25L23 29"],
+    coin:["暗号資産","#ff9976","M20 6L33 13V27L20 34L7 27V13ZM7 13L20 21L33 13M20 21V34M14 10L26 17"],
+    etf:["ETF・原油","#63d3fa","M4 16L20 7L36 16L20 25ZM5 22L20 31L35 22M20 12V19M16 15.5H24"]
+  };
+  // Times are session guides in the indicated market, not broker deadlines.
+  const atlasRoster = [
+    ["ainews","us","米国AIニュース","米国 09:30〜引け前","開示・ニュースを複数のAIで選定","us_ai_news"],
+    ["euai","eu","欧州株AIニュース","17:00〜22:58（日本時間）","企業材料と寄り後の反応を選別","eu_stock_ai_news"],
+    ["nikkei","jp","日経フェード","09:00〜15:00","米国株の前日変動に逆張り。例外日は方向・時間を変更","nikkei_fade"],
+    ["mnight","jp","日経・夕方売買","15:30以降・曜日別","短時間売買は16:30まで。夜間保有は翌朝まで","jp225_monday_night"],
+    ["fx","fx","ドル円仲値","朝〜11:00頃","五十日と月末の仲値前後。月末はユーロ円への切り替えあり","usdjpy_fix"],
+    ["fxc","fx","FXカナリア","平日・朝〜深夜","曜日・通貨・指標によって売買時間を切り替え","fx_canary"],
+    ["copy","coin","GMOコピー","24時間","追随元の売買を集計し、条件に合う方向へ追随","atlas_copy_trade"],
+    ["arb","coin","GMO価格差","24時間","現物とレバレッジ取引の価格差を狙う","atlas_basis_arb"],
+    ["soxx","us","半導体の急落反発","米国 寄り・5営業日","急落局面でSOXXの戻りを狙う","us_crash_rebound"],
+    ["slot","us","決算後ドリフト","米国・決算発表後など","米IT決算後の継続上昇などを狙う共用枠","us_pead_it"],
+    ["jps","jp","日本個別株","09:00〜15:25頃","東京市場の個別材料と米国からの波及を利用",[
+      ["jp_miners","住友鉱山・電線株・決算上昇率売り","寄り後〜15時頃"],["jp_web_ai_news","日本株AIニュース","09:06〜15:25"],["kioxia_nvda_drop","キオクシア・米半導体安","09:02〜15:00"],["jp_semis_pocket","半導体の相対安","09:00〜15:00"]]],
+    ["usetf","etf","米国ETF・原油枠","米国 寄り・引け／商品市場","日中・夜間・月末の需給を組み合わせる",[
+      ["xlk_monday_intraday","XLK 月曜買い","09:46〜15:52"],["xbi_intraday_rebound","XBI 急落反発","09:46〜15:54"],["ura_intraday_short","URA 急騰後の売り","10:00〜15:54"],
+      ["xle_post_exdiv","XLE 配当落ち翌日","09:31〜引け前"],["div_etf_exdiv_short","DVY・HDV 配当落ち売り","09:46〜引け前"],
+      ["qqq_credit_shock","QQQ 信用急変・物価発表","09:33〜・条件別"],["iwm_vvix","IWM 変動率","09:34〜・10営業日"],["ewj_vix","EWJ VIX逆転","09:38〜・5営業日"],
+      ["qqq_2down_overnight","QQQ・SMH・XLK 夜間","15:57〜翌朝ほか"],["gdxj_ibs_overnight","GDXJ 安値引け","15:57〜翌朝"],["ewy_ibs_overnight","EWY 韓国株","引け前〜翌日"],["xbi_spy_pair","XBI買い・SPY売り","米国・3営業日"],
+      ["gld_tom","GLD 金","月替わり・VIX急変時"],["gdx_tom","GDX 金鉱株","月替わり"],["copx_tom","COPX 銅鉱株","月替わり・高値更新"],["ewz_breakout","EWZ ブラジル株","高値更新・10営業日"],
+      ["us_month_end_rebal","SPY 月末買い","月末の引け前"],["tlt_month_end_rebal","TLT 米国債","月末5営業日"],["tlt_10y_auction_short","TLT 国債入札前売り","引け前・1泊"],
+      ["brent_preroll_short","ブレント原油売り","月初の第1〜4営業日"],["wti_roll","WTI 原油買い","第5〜9営業日"]]],
+    ["","fx","月末ロンドンフィックス","ロンドン 16:03〜17:00","月末の値決め後にドル円を買う","usdjpy_london_fix"],
+    ["","jp","ADRの価格差","09:02〜15:00","米国預託証券に対する日本株の出遅れを狙う","jp_adr_residual"],
+    ["","jp","上方修正後の買い","09:05〜・21営業日","日本株の上方修正後、余力内で保有","jp_revision21"],
+    ["","jp","自社株の信託買付","09:02〜・計画日","信託による取得予定を確認","jp_esop_trust"],
+    ["","jp","高配当50 組入れ","6月 09:02〜","1489の指数採用に伴う買い需要","jp_1489_additions"],
+    ["","eu","スペイン自社株買い","マドリード 09:05〜","取得開始後の買い需要を狙う","es_cnmv_buyback"],
+    ["","eu","ドイツ自社株買い","ドイツ 09:05〜","取得開始後の買い需要を狙う","de_muv2_buyback"],
+    ["","etf","MTUM 反発買い","米国 09:41〜・5営業日","持ち高縮小後のモメンタム株の反発","mtum_degross"],
+    ["","etf","中南米の休場反転","米国 引け〜現地再開後","ブラジル・メキシコ休場中のETFの行き過ぎを狙う","latam_holiday"],
+    ["","etf","中国連休前の銀売り","米国 引け・2泊","中国の長期休場前にSLVを売る","slv_china_holiday"],
+    ["","coin","BTC 四半期初","初日09:00〜6日09:00","四半期初めの5日間を保有","gmo_crypto_qstart"],
+    ["","coin","雇用統計前の売り","木曜09:00〜金曜08:50","米雇用統計前にBTC・ETHを売る","gmo_crypto_prenfp_short"],
+    ["","coin","ETH 木曜売り","木曜09:00〜金曜08:50","週内の曜日効果を狙う","gmo_crypto_thu_short"],
+    ["","coin","SOL 高値更新","09:05〜・10日","20日高値更新に追随","gmo_sol_breakout"],
+    ["","coin","DOGE 急落反転","09:10〜・3日","急落後の短期反発を狙う","gmo_doge_flush"]
+  ];
+  const deckState={market:"",order:"score",q:"",open:new Set()};
+  function deckStats(days,keys,k) {
+    const changes=keys.map(day=>!k||!days[day]||days[day].partial?null:days[day].lane?.[k]);
+    const valid=changes.filter(Number.isFinite), active=valid.filter(v=>v!==0);
+    let gain=0,loss=0,peak=0,dd=0,net=0,wins=0;
+    const curve=[0];
+    for(const v of valid){
+      if(v>0){gain+=v;wins++;} else loss-=v;
+      net+=v;peak=Math.max(peak,net);dd=Math.max(dd,peak-net);curve.push(net);
+    }
+    const n=active.length, hit=n?wins/n:null, share=n?gain/(gain+loss):null;
+    const score=n>=5&&valid.length===30?Math.round(100*(0.6*share+0.4*hit)):null;
+    return {n,wins,net:valid.length===30?net:null,hit,share,score,dd,curve,valid:valid.length};
+  }
+  function deckCurve(s){
+    if(!s.n||s.valid!==30)return "";
+    const low=Math.min(...s.curve),high=Math.max(...s.curve);
+    const points=s.curve.map((v,i)=>[(i*100/30).toFixed(1),(29-26*(v-low)/(high-low||1)).toFixed(1)]);
+    return `<svg class="dr-line ${cls(s.net)}" viewBox="0 0 100 32" aria-hidden="true"><path d="M0 ${points[0][1]} H100" stroke="currentColor" stroke-dasharray="2 3" opacity=".4"/><path d="M${points.join(" L")} V32H0Z" fill="currentColor" opacity=".09"/><polyline points="${points.join(" ")}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+  }
+  function renderDeck(f){
+    const box=$("deck"), data=f.strategy_jobs;
+    if(!Array.isArray(data)||!data.length){box.innerHTML='<p class="card">稼働設定のデータを取得できません。更新をお待ちください。</p>';return;}
+    const days=dailyPnl(f), through=dayKey(f.generated_at), keys=Array.from({length:30},(_,i)=>new Date(Date.parse(through)+(i-30)*86400000).toISOString().slice(0,10));
+    const last=Object.keys(days).sort().at(-1), jobs=new Set(data), cards=[];
+    const job=id=>/^(atlas|gmo)_/.test(id)?id:"saxo_"+id;
+    const ranks=f.research?.ranking?.rows||[];
+    for(const [key,market,name,clock,rule,parts] of atlasRoster){
+      const list=(Array.isArray(parts)?parts:[[parts,name,clock]]).filter(([id])=>jobs.has(job(id))&&!["paper","stopped"].includes(f.routing?.lamps?.[job(id)]));
+      if(!list.length)continue;
+      const id=key||job(list[0][0]), lane=strategyLanes[id]||id;
+      const state=key&&key!=="usetf"?strategyStatus(key,null,f):list.length===1&&f.routing?.lamps?.[id]?strategyStatus(id,null,f):"configured";
+      if(["stopped","paper"].includes(state))continue;
+      const s=deckStats(days,keys,key);
+      const real=key?days[last]?.lcum?.[key]:null;
+      const eff=f.capital_efficiency?.rows?.find(x=>x.lane===lane);
+      const research=ranks.filter(x=>x.status?.startsWith("本番")&&list.some(([p])=>x.module===job(p)+"_live"));
+      cards.push({id,key,name,market,clock,rule,list,state,s,real,eff,research});
+    }
+    const st=deckState;
+    const dates=keys.length?keys[0].slice(5).replace("-","/")+" 〜 "+keys.at(-1).slice(5).replace("-","/"):"日次データ待ち";
+    box.innerHTML=`<div class="dr-head"><h2>戦略図鑑</h2><span>${cards.length}枠 ・ ${cards.reduce((n,c)=>n+c.list.length,0)}戦略</span></div>
+      <div class="dr-tools"><input type="search" aria-label="戦略を検索" placeholder="戦略名・銘柄で検索" value="${esc(st.q)}"><select aria-label="並び順">${Object.entries({score:"総合スコア順",net:"期間損益順",real:"累計損益順",avg:"日次効率順",n:"変動日数順"}).map(([k,t])=>`<option value="${k}" ${st.order===k?"selected":""}>${t}</option>`).join("")}</select></div>
+      <div class="dr-filters">${Object.entries({"":["すべて"],...guild}).map(([k,[t]])=>`<button type="button" data-kind="${k}" aria-pressed="${st.market===k}">${t}</button>`).join("")}</div>
+      <div class="dr-caption"><span>${dates} ・ <span id="drCount"></span></span><button type="button" id="drExplain">スコアの見方 ⓘ</button></div>
+      <div id="drHelp" hidden class="card">総合点は直近30日分の記帳実績です。プラス日の合計÷損益の絶対値合計を60点、プラス日数÷損益が動いた日数を40点として計算します。変動5日未満や日次欠測は採点保留。売買の勝率や将来の期待値とは異なります。<br><br>期間損益と折れ線は当日を除く日次増減、累計は当日まで。概要と同じく含み損益・推定を含みます。日別の勝敗は損益が動いた日のみ。効率は変動日あたりの損益。最大下落は期間中の日次累積のピークからの下落額です。<br><br>実行設定がある戦略を記帳枠ごとに表示。個別の損益や状態が未連携のときは未集計・設定ありと表示します。時間帯は通常日の目安です。海外は現地時間、ほかは日本時間です。発注や保有の保証はありません。</div>
+      <div id="drGrid"></div>`;
+    const grid=$("drGrid");
+    const rate=v=>v==null?"—":Math.round(100*v)+"%";
+    const stat=(title,value,style="")=>`<div><small>${title}</small><b class="${style}">${value}</b></div>`;
+    function card(c){
+      const {id,key,name,market,clock,rule,list,state,s,real,eff,research}=c;
+      const [tag,color,icon]=guild[market], score=s.score, pooled=key==="usetf"||key==="jps";
+      const badge=ageMin(f.generated_at)>15?"更新待ち":state==="configured"?"設定あり":lampLabels[state]||"確認中";
+      const complete=s.valid===30,avg=s.n?s.net/s.n:null;
+      const note=!key?"個別損益は未集計":!complete?"日次データ不足":!s.n?"期間中の損益変動なし":s.wins+"勝 "+(s.n-s.wins)+"敗（日別） ・ "+signed(avg)+"/日";
+      const meter=(label,val)=>`<div class="dr-meter"><span>${label}</span><i><i style="width:${rate(val)}"></i></i><b>${rate(val)}</b></div>`;
+      const meta=f.strategy_details?.strategyMeta?.[id];
+      return `<details class="dr-card" data-unit="${esc(id)}" style="--hue:${color}" ${st.open.has(id)?"open":""}><summary>
+        <div class="dr-top"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 1L45 13V35L24 47L3 35V13Z" fill="currentColor" opacity=".13"/><path d="M24 2L44 14V34L24 46L4 34V14Z" fill="none" stroke="currentColor" opacity=".6"/><path transform="translate(4 4)" d="${icon}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>
+          <div><small>${tag}　<span class="${state==="holding"?"pos":""}">${badge}</span></small><strong>${esc(name)}</strong></div>
+          <div class="dr-score" style="--pct:${score??0}%" aria-label="総合スコア ${score??"未採点"}"><b>${score??"―"}</b><small>${score==null?"未採点":"総合点"}</small></div></div>
+        <div class="dr-time">◷ ${clock}</div>
+        ${key?`<div class="dr-nums">${stat("期間損益",complete?signed(s.net):"—",complete?cls(s.net):"")}${stat("累計",signed(real),cls(real))}${deckCurve(s)}</div>`:`<div class="dr-plain">${rule}</div>`}
+        ${s.n&&complete?meter("利益比率",s.share)+meter("プラス日率",s.hit):""}
+        <div class="dr-foot"><span>${note}</span><span>${pooled?list.length+"戦略":"詳細"} <i>⌄</i></span></div></summary>
+        <div class="dr-body">${key?`<b>${rule}</b>`:""}
+        ${s.n&&complete?`<div class="dr-nums">${stat("効率／変動日",signed(avg),cls(avg))}${stat("最大下落",yen(s.dd))}</div>`:""}
+        ${Number.isFinite(eff?.yen_per_10k_hour)?`<p>推定証拠金1万円・1時間あたり ${eff.yen_per_10k_hour.toFixed(2)}円（計測全期間）</p>`:""}
+        ${f.routing?.hints?.[id]?`<p>${esc(f.routing.hints[id])}</p>`:""}
+        ${pooled?`<p>この枠の合計を表示。個別戦略への損益配分はありません。</p>`+list.map(([p,t,w])=>`<div class="dr-part"><b>${t}</b><small>${w}</small></div>`).join(""):""}
+        ${research.length?'<h4>過去検証・参考値</h4>'+research.map(r=>`<div class="dr-part">${esc(r.name)}<small>${esc(r.per_trade)}</small></div>`).join(""):""}
+        ${!research.length&&meta&&!pooled?`<p>${esc(meta[0])}</p>`:""}</div></details>`;
+    }
+    function draw(){
+      const val=c=>st.order==="real"?c.real:st.order==="avg"?(c.s.n&&c.s.net!=null?c.s.net/c.s.n:null):c.s[st.order];
+      const q=st.q.trim().toLowerCase();
+      const rows=cards.filter(c=>(!st.market||st.market===c.market)&&[c.name,c.rule,c.clock,...c.list.flat(),...c.research.map(x=>x.name)].join(" ").toLowerCase().includes(q));
+      rows.sort((a,b)=>(val(b)??-Infinity)-(val(a)??-Infinity)||b.s.n-a.s.n);
+      $("drCount").textContent=rows.length+"枠";
+      grid.innerHTML=rows.map(card).join("")||'<div class="empty">該当する戦略がありません</div>';
+      grid.querySelectorAll("details").forEach(el=>el.ontoggle=()=>{if(el.isConnected)st.open[el.open?"add":"delete"](el.dataset.unit);});
+    }
+    box.querySelector("input").oninput=e=>{st.q=e.target.value;draw()};
+    box.querySelector("select").onchange=e=>{st.order=e.target.value;draw()};
+    box.querySelectorAll("[data-kind]").forEach(b=>b.onclick=()=>{st.market=b.dataset.kind;box.querySelectorAll("[data-kind]").forEach(x=>x.setAttribute("aria-pressed",x===b));draw()});
+    $("drExplain").onclick=()=>{$("drHelp").hidden=!$("drHelp").hidden};
+    draw();
   }
   function renderBoard() {
     const {strategyMeta = {}, additionalStrategies = [], etfStrategies = []} = feed.strategy_details || {};
