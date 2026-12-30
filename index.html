@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./atlas-192.png">
 <link rel="manifest" href="./site.webmanifest">
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261230010459">
+<meta name="build" content="20261230012655">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
@@ -163,8 +163,6 @@ input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--lin
 body{overflow-x:hidden}
 .page[hidden]{display:none}
 .wrap{touch-action:pan-y pinch-zoom}
-.page.peek{position:absolute;margin:0}
-.page.sliding{transition:transform .22s cubic-bezier(.2,.7,.2,1)}
 header>div{min-width:0} header .btn{padding:8px}
 .hrow>div{min-width:0;overflow-wrap:anywhere}
 .hrow>.pill{flex-shrink:0;align-self:flex-start}
@@ -392,7 +390,6 @@ dialog::backdrop{background:#04111f88}
   .board td,.board td:first-child{font-size:11.5px}
 }
 @media(prefers-reduced-transparency:reduce){.pagetabs,.card{background:linear-gradient(140deg,var(--tint),transparent 80%),var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}}
-@media(prefers-reduced-motion:reduce){.page.sliding{transition:none}}
 /* The same five entry points on phones and desktop. */
 #pageTabs{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:2px}
 #pageTabs button{grid-column:span 4;min-height:44px;padding-inline:0}
@@ -3233,11 +3230,10 @@ html,body{overscroll-behavior-y:contain}
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { checkUpdate(); if (!window.__OBS_FEED__) load(); } });
   pages.querySelectorAll("[data-p]").forEach((b) => b.onclick = () => showPage(b.dataset.p));
 
-  // 横スワイプでタブ移動：指に合わせて隣のタブを引き出し、離した位置と速さで決める
+  // Switch once during a horizontal drag. Leave native gestures and chart tracking alone.
   (() => {
-    const order = Array.from(pages.querySelectorAll("[data-p]"), b => b.dataset.p), GAP = 24;
-    const calm = matchMedia("(prefers-reduced-motion: reduce)");
-    let g = null, busy = false;
+    const order = Array.from(pages.querySelectorAll("[data-p]"), b => b.dataset.p);
+    let g = null;
     const scrollsSideways = (el) => {
       for (; el && el !== document.body; el = el.parentElement) {
         if (el.matches("input,select,textarea,.chart")) return true;
@@ -3245,78 +3241,35 @@ html,body{overscroll-behavior-y:contain}
       }
       return false;
     };
-    const clean = (el) => { if (el) { el.classList.remove("peek", "sliding"); el.style.cssText = ""; } };
-    const headTop = (el) => (el.firstElementChild || el).getBoundingClientRect().top;
-    const move = (x) => {
-      g.cur.style.transform = `translateX(${x}px)`;
-      if (g.next) g.next.style.transform = `translateX(${x + g.dir * (g.w + GAP)}px)`;
-    };
-    const peek = (dir) => {
-      if (g.dir === dir) return;
-      if (g.next) { clean(g.next); g.next.hidden = true; }
-      g.dir = dir; g.to = order[g.i + dir]; g.next = g.to ? $("page-" + g.to) : null;
-      if (!g.next) return;
-      const r = g.box, n = g.next;
-      n.classList.add("peek"); n.style.width = r.width + "px"; n.style.left = "0"; n.style.top = "0"; n.hidden = false;
-      paintPage(g.to);
-      const z = n.getBoundingClientRect();
-      n.style.left = r.left - z.left + "px";
-      // 通常表示では先頭の余白がページ外へ出るため、その分を引いて切替時の段差をなくす
-      const bar = topEdge(), lead = headTop(n) - z.top;
-      n.style.top = (r.top >= bar - 1 ? r.top - lead : bar) - z.top + "px";
-    };
-    const finish = (go) => {
-      const s = g; g = null; busy = true;
-      let done = false;
-      const end = () => {
-        if (done) return; done = true;
-        const deep = s.box.top < topEdge() - 1;
-        const at = s.next && headTop(s.next);
-        clean(s.cur); clean(s.next);
-        if (s.next) s.next.hidden = true;
-        if (go) {
-          showPage(s.to);
-          if (deep) window.scrollBy({ top: headTop(s.next) - at, behavior: "instant" });
-        }
-        busy = false;
-      };
-      if (calm.matches) return end();
-      s.cur.classList.add("sliding"); s.next?.classList.add("sliding");
-      s.cur.getBoundingClientRect();
-      s.cur.style.transform = `translateX(${go ? -s.dir * (s.w + GAP) : 0}px)`;
-      if (s.next) s.next.style.transform = `translateX(${go ? 0 : s.dir * (s.w + GAP)}px)`;
-      setTimeout(end, 240);
-    };
     document.addEventListener("touchstart", (e) => {
-      if (g?.on) { finish(false); return; }
       g = null;
+      if (e.touches.length !== 1 || (window.visualViewport?.scale || 1) > 1.05) return;
       const t = e.touches[0];
-      if (busy || e.touches.length > 1 || (window.visualViewport?.scale || 1) > 1.05) return;
-      if (t.clientX < 24 || t.clientX > innerWidth - 24 || scrollsSideways(e.target)) return;
-      g = { x: t.clientX, y: t.clientY, lastX: t.clientX, lastT: e.timeStamp, v: 0, on: false, dir: 0 };
-    }, { passive: true });
-    document.addEventListener("touchmove", (e) => {
+      if (t.clientX <= 24 || t.clientX >= innerWidth - 24 || scrollsSideways(e.target)) return;
+      g = { x:t.clientX, y:t.clientY, page:activePage(), locked:false };
+    }, { passive:true });
+    const step = (e) => {
       if (!g) return;
-      const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
-      if (!g.on) {
-        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-        if (Math.abs(dx) < Math.abs(dy) * 1.3 || !e.cancelable) { g = null; return; }
-        g.cur = document.querySelector(".page:not([hidden])"); g.i = order.indexOf(g.cur.id.slice(5));
-        g.box = g.cur.getBoundingClientRect(); g.w = g.box.width; g.on = true;
+      const end = e.type === "touchend";
+      if (e.touches.length !== (end ? 0 : 1) || (window.visualViewport?.scale || 1) > 1.05 ||
+          (!end && !e.cancelable)) { g = null; return; }
+      const t = end ? e.changedTouches[0] : e.touches[0];
+      const dx = t.clientX - g.x, x = Math.abs(dx), y = Math.abs(t.clientY - g.y);
+      if (!g.locked) {
+        if (Math.max(x,y) < 8) return;
+        if (x < 1.45 * y) { g = null; return; }
+        g.locked = true;
       }
-      e.preventDefault();
-      const dt = e.timeStamp - g.lastT;
-      if (dt > 0) { g.v = (t.clientX - g.lastX) / dt; g.lastX = t.clientX; g.lastT = e.timeStamp; }
-      g.dx = dx;
-      if (dx) peek(dx < 0 ? 1 : -1);
-      move(g.next ? dx : dx / 4);
-    }, { passive: false });
-    document.addEventListener("touchend", (e) => {
-      if (!g?.on) { g = null; return; }
-      const v = e.timeStamp - g.lastT > 80 ? 0 : g.v, along = -g.dir;
-      finish(!!g.next && v * along > -0.2 && (Math.abs(g.dx) > g.w * 0.35 || v * along > 0.35));
-    });
-    document.addEventListener("touchcancel", () => { if (g?.on) finish(false); else g = null; });
+      if (e.cancelable) e.preventDefault();
+      if (x < 36 || x < 1.35 * y) return;
+      const from = g.page;
+      g = null;
+      const to = order[order.indexOf(from) + (dx < 0 ? 1 : -1)];
+      if (to && from === activePage()) showPage(to);
+    };
+    document.addEventListener("touchmove", step, { passive:false });
+    document.addEventListener("touchend", e => { step(e); g = null; }, { passive:false });
+    document.addEventListener("touchcancel", () => { g = null; });
   })();
   try { const h = location.hash.slice(1), sp = pages.querySelector(`[data-p="${CSS.escape(h)}"]`) ? h : localStorage.getItem("obsPage"); if (sp && document.getElementById("page-" + sp)) showPage(sp); } catch (e) {}
   document.querySelectorAll("#calMode button").forEach((b) => b.onclick = () => {
