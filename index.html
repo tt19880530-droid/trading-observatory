@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./atlas-192.png">
 <link rel="manifest" href="./site.webmanifest">
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261230012655">
+<meta name="build" content="20261230113554">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
@@ -276,8 +276,6 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin
 .board td:first-child{font-family:var(--sans);font-size:13px;letter-spacing:0;white-space:normal}
 .board td button{all:unset;box-sizing:border-box;display:flex;align-items:center;width:100%;min-height:44px;line-height:1.35;cursor:pointer}
 .board td button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.board .prev-day{display:block;font:500 10px/1.4 var(--mono);color:var(--muted);letter-spacing:-.05em}
-.board .prev-day b{font-weight:600}
 .board tr.sum td{font-weight:700;height:44px}
 .board tr.sum + tr td{border-top:2px solid var(--line)}
 .board tr.other td{color:var(--muted);font-weight:500;height:38px}
@@ -2180,12 +2178,6 @@ html,body{overscroll-behavior-y:contain}
       if (!Math.round(v)) return '<td class="zero">0</td>';
       return `<td class="${cls(v)}">${shortYen(v)}</td>`;
     };
-    // A session that closed before midnight (Europe exits 22:45 JST) reads 0 the next morning: show its last day under the 0.
-    const todayCell = x => {
-      if (x.today == null || Math.round(x.today) || ["all", "disc", "gap", "saxo_gap"].includes(x.k)) return cell(x.today);
-      const k = through.slice(-5, -1).reverse().find(d => Math.round(at(d, x.k)));
-      return k ? `<td class="zero">0<small class="prev-day">${Number(k.slice(5, 7))}/${Number(k.slice(8))} <b class="${cls(at(k, x.k))}">${shortYen(at(k, x.k))}</b></small></td>` : cell(x.today);
-    };
     const unmarked = x => x.k === "mnight" && (x.state === "pending" ||
       (x.state === "settling" && !Number.isFinite(feed.lanes?.saxo_jp225_monday_night?.pending_price_pnl_jpy)) ||
       (x.state === "holding" && !Number.isFinite(holdingMark(x.k))));
@@ -2195,7 +2187,7 @@ html,body{overscroll-behavior-y:contain}
     const summary = historical ? null : openSummary([...rows,...extra]);
     const spot = !historical && rows.some(x => x.k === "trend" && x.state === "holding" && !Number.isFinite(holdingMark(x.k))) ? spotValue() : null;
     const omitted = summary?.missing.length ? `<div class="note">※ 含み損益の集計外　${esc(summary.missing.join("・"))}${spot > 0 ? "。暗号トレンドの現物時価は" + spot.toLocaleString("ja-JP") + "円。取得原価は不明です。" : "（評価額未確認）"}</div>` : "";
-    const line = (x, c = "") => `<tr class="${c}" data-lane="${x.k}"><td><button type="button" aria-label="${x.name}${x.k === "all" && summary ? "、" + esc(summary.text) : ""}${x.state ? "、" + lampLabels[x.state] + (x.state === "holding" ? "、含み損益" + (Number.isFinite(holdingMark(x.k)) ? signed(holdingMark(x.k)) : "未取得") : "") : ""}の日ごとの損益を見る"><span><span class="strategy-name">${x.name}</span>${x.state ? statusLamp(x.state,x.k) : x.k === "all" && summary ? summary.html : ""}</span></button></td>${unmarked(x) ? '<td class="zero">—</td>' : todayCell(x)}${cell(x.month)}${cell(x.all)}</tr>`;
+    const line = (x, c = "") => `<tr class="${c}" data-lane="${x.k}"><td><button type="button" aria-label="${x.name}${x.k === "all" && summary ? "、" + esc(summary.text) : ""}${x.state ? "、" + lampLabels[x.state] + (x.state === "holding" ? "、含み損益" + (Number.isFinite(holdingMark(x.k)) ? signed(holdingMark(x.k)) : "未取得") : "") : ""}の日ごとの損益を見る"><span><span class="strategy-name">${x.name}</span>${x.state ? statusLamp(x.state,x.k) : x.k === "all" && summary ? summary.html : ""}</span></button></td>${unmarked(x) ? '<td class="zero">—</td>' : cell(x.today)}${cell(x.month)}${cell(x.all)}</tr>`;
     const head = `<thead><tr><th>戦略</th><th>${Number(last.slice(5, 7))}/${Number(last.slice(8))}</th><th>${historical?"月初来":"今月"}</th><th>累計</th></tr></thead>`;
     const main = rows.filter((x) => x.k !== "all" && !other.has(x.k)), live = main.filter((x) => x.moved || x.state === "holding").sort((a, b) => b.month - a.month);
     const quiet = main.filter((x) => !x.moved && x.state !== "holding").sort((a, b) => (b.all || 0) - (a.all || 0));
