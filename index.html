@@ -1688,7 +1688,11 @@ html,body{overscroll-behavior-y:contain}
     if (l.execute === false || l.paper_only || [l.mode,l.status].some(v => /^(PAPER|FORWARD)(_ONLY)?$/i.test(v))) return "paper";
     return "active";
   }
+  const extraOpenNames = {saxo_usdjpy_london_fix:"ロンドン仲値",gmo_crypto_qstart:"暗号資産・四半期初",
+    saxo_jp_esop_trust:"日本株 信託買付",saxo_jp_revision21:"日本株 上方修正",saxo_jp_1489_additions:"日本株 1489組入れ",
+    saxo_es_cnmv_buyback:"スペイン自社株買い",saxo_de_muv2_buyback:"ドイツ自社株買い",saxo_ura_intraday_short:"URA売り"};
   function holdingMark(key, f = feed) {
+    if (Object.hasOwn(extraOpenNames,key)) return f?.extra_open_marks?.[key] ?? null;
     const lane = f?.lanes?.[strategyLanes[key] || key] || {};
     const market = {ainews:"US",euai:"EU",saxo_jp_web_ai_news:"JP"}[key];
     const positions = market && f?.ai_selection?.live?.find(m => m.market === market)?.held;
@@ -1700,7 +1704,7 @@ html,body{overscroll-behavior-y:contain}
     if (key === "brk") {
       const held = [f?.lanes?.saxo_usdjpy_breakout,f?.lanes?.saxo_eurjpy_breakout]
         .filter(l => l && strategyStatus(key,l,f) === "holding");
-      return held.length && held.every(l => !l.stale && Number.isFinite(l.unrealized_pnl_jpy))
+      return held.length && held.every(l => !l.stale && !l.unrealized_unknown && Number.isFinite(l.unrealized_pnl_jpy))
         ? held.reduce((sum,l) => sum + l.unrealized_pnl_jpy,0) : null;
     }
     if (lane.stale || lane.unrealized_unknown) return null;
@@ -2188,7 +2192,10 @@ html,body{overscroll-behavior-y:contain}
     const unmarked = x => x.k === "mnight" && (x.state === "pending" ||
       (x.state === "settling" && !Number.isFinite(feed.lanes?.saxo_jp225_monday_night?.pending_price_pnl_jpy)) ||
       (x.state === "holding" && !Number.isFinite(holdingMark(x.k))));
-    const summary = historical ? null : openSummary(rows);
+    const extra = historical ? [] : Object.keys(extraOpenNames).filter(k=>Object.hasOwn(feed.extra_open_marks||{}, k))
+      .map(k=>({k,name:extraOpenNames[k],state:"holding"}));
+    const extraRows = extra.map(x=>`<tr class="other" data-lane="${x.k}"><td>${esc(x.name)}${statusLamp("holding",x.k)}</td><td colspan="3" class="zero">含みのみ</td></tr>`).join("");
+    const summary = historical ? null : openSummary([...rows,...extra]);
     const spot = !historical && rows.some(x => x.k === "trend" && x.state === "holding" && !Number.isFinite(holdingMark(x.k))) ? spotValue() : null;
     const omitted = summary?.missing.length ? `<div class="note">※ 含み損益の集計外　${esc(summary.missing.join("・"))}${spot > 0 ? "。暗号トレンドの現物時価は" + spot.toLocaleString("ja-JP") + "円。取得原価は不明です。" : "（評価額未確認）"}</div>` : "";
     const line = (x, c = "") => `<tr class="${c}" data-lane="${x.k}"><td><button type="button" aria-label="${x.name}${x.k === "all" && summary ? "、" + esc(summary.text) : ""}${x.state ? "、" + lampLabels[x.state] + (x.state === "holding" ? "、含み損益" + (Number.isFinite(holdingMark(x.k)) ? signed(holdingMark(x.k)) : "未取得") : "") : ""}の日ごとの損益を見る"><span><span class="strategy-name">${x.name}</span>${x.state ? statusLamp(x.state,x.k) : x.k === "all" && summary ? summary.html : ""}</span></button></td>${unmarked(x) ? '<td class="zero">—</td>' : todayCell(x)}${cell(x.month)}${cell(x.all)}</tr>`;
@@ -2202,7 +2209,7 @@ html,body{overscroll-behavior-y:contain}
     const pendingNote = !historical && night?.phase === "SETTLING" && Number.isFinite(night.pending_price_pnl_jpy) && night.pending_exit_day
       ? `<div class="note">日経・夕方売買　${esc(night.pending_exit_day.slice(5).replace("-", "/"))}決済　約定ベース ${signed(night.pending_price_pnl_jpy)}（日次明細待ち）</div>` : "";
     el.innerHTML = dayPicker("strategy",keys,"戦略の集計日（日本時間）") +
-      `<table class="board">${head}<tbody>${line({ ...total, name: "合計" }, "sum")}${live.map((x) => line(x)).join("")}${["disc", "saxo_gap", "gap"].map((k) => line(rows.find((x) => x.k === k), "other")).join("")}</tbody></table>` + omitted + pendingNote +
+      `<table class="board">${head}<tbody>${line({ ...total, name: "合計" }, "sum")}${live.map((x) => line(x)).join("")}${extraRows}${["disc", "saxo_gap", "gap"].map((k) => line(rows.find((x) => x.k === k), "other")).join("")}</tbody></table>` + omitted + pendingNote +
       (historical ? `<div class="note">月初来・累計は選択日まで（日本時間）${days[last].partial?"（記録開始日の途中から）":""}</div>` : "") +
       (quiet.length ? `<details class="plain"${wasOpen ? " open" : ""}><summary>2週間動きのない戦略 ${quiet.length}件（累計 ${signed(quiet.reduce((a, x) => a + (x.all || 0), 0))}）</summary><table class="board">${head}<tbody>${quiet.map((x) => line(x)).join("")}</tbody></table></details>` : "") +"";
     const panel=$("tradeParts"), keep=panel.querySelector("details")?.open;
