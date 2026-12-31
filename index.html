@@ -1016,7 +1016,7 @@ html,body{overscroll-behavior-y:contain}
       const m=d.midday;
       if (!m?.day) return "";
       const names={dot:"Dot",webneon:"Web Neon",astra6:"Astra 6.3 合議",dot6:"Dot 合議",decision:"Decision",decision_top_control:"Decision 首位対照",claude:"Claude",codex:"Codex",neon:"Agy",chat_monitor_LULU:"監視候補",chat_monitor_TSLA:"監視候補","astra6/momentum":"Astra 勢い","astra6/relative strength":"Astra 相対強度"};
-      const paused=({RATE_LIMIT:"利用制限で一時停止。次の太平洋日から再判定",DAILY_BUDGET:"本日の試験上限に到達",API_PAUSED:"API一時停止",PANEL_PAUSED:"成績による停止",ENDED:"試験終了"})[m.pause];
+      const paused=({RATE_LIMIT:"利用制限で一時停止。自動再判定待ち",DAILY_BUDGET:"本日の試験上限に到達",API_PAUSED:"API一時停止",PANEL_PAUSED:"成績による停止",ENDED:"試験終了"})[m.pause];
       const rows=m.items.map(r=>{
         const time=Math.floor(r.minute/60)+":"+String(r.minute%60).padStart(2,"0");
         const label=({RATE_LIMIT:"利用制限・欠測",HTTP_429:"利用制限・欠測",PENDING:"判定待ち",LATE:"期限超過",ENDED:"試験終了",PASS:"見送り",CLOSED:"30分後",OPEN:"途中",WAIT_ENTRY:"開始前",WAIT_PRICE:"価格待ち",MISSING_EXIT:"出口欠測",MISSING_ENTRY:"入口欠測"})[r.state]||"判定なし";
@@ -1024,7 +1024,7 @@ html,body{overscroll-behavior-y:contain}
         return `<div class="selRow"><div>${esc(names[r.name]||r.name)}<div class="note">${time} ET　${pick} ${label}</div></div>${r.state==="PASS"||r.yen==null?"—":cash(r.yen)}</div>`;
       }).join("");
       const comparison=m.days?`${m.days}日平均　Decision ${esc(m.decision)}bp ／ 価格のみ ${esc(m.simple)}bp`:"判定後の決済待ち";
-      return `<section class="card">${paused?`<p class="note">Decision ・ ${paused}</p>`:""}${detail("midday-paper",`<b>米国ザラ場の仮想損益</b>　${esc(m.day.slice(5))}`,`<div class="note">${stamp(m.asof)}更新・1案100万円換算。5分後の始値から30分、買い20bp・売り28bp控除。欠測は損益集計外。個別票・対照は合算しません。</div>${rows}<p><b>寄り前の見送り比較 ${m.stopped?"終了":"観測中"}</b></p><div class="note">前日の引け前に同方向へ動いた銘柄を外した差。実売買には影響しません。<br>${comparison}</div>` )}</section>`;
+      return `<section class="card">${paused?`<p class="note">Decision ・ ${paused}</p>`:""}${detail("midday-paper",`<b>米国ザラ場の仮想損益</b>　${esc(m.day.slice(5))}`,`<div class="note">${stamp(m.asof)}更新・1案100万円換算。5分後の始値から30分、買い20bp・売り28bp控除。欠測は損益集計外。個別票・対照は合算しません。</div>${rows}<p><b>寄り前の見送り比較 ${m.stopped?"終了":"観測中"}</b></p><div class="note">前日引け前55分の同方向銘柄を外すルールとDecisionの比較。費用控除後の仮想差。<br>${comparison}${m.price_days?`<br>AI欠測時も含む価格判定 ${esc(m.price_days)}日平均 ${esc(m.price_delta)}bp`:""}</div>` )}</section>`;
     };
     const matches=(m,x)=>paper.filter(r=>r.market===m && r.day===x.day && r.picks.some(p=>p.ticker===x.ticker&&p.side===x.side));
     const holding=(m,x)=>{
