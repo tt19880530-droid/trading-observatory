@@ -1015,6 +1015,43 @@ html,body{overscroll-behavior-y:contain}
     const mixed=held.length && held.every(x=>Number.isFinite(x.estimate??x.broker))?held.reduce((a,x)=>a+(x.estimate??x.broker),0):null;
     const opened=new Set(Array.from(root.querySelectorAll("details[open]"),x=>x.dataset.key));
     const detail=(k,title,body)=>`<details data-key="${esc(k)}" ${opened.has(k)?"open":""}><summary>${title}</summary><div class="selBody">${body}</div></details>`;
+    const roam=()=>{
+      const p=d.midday?.roam;
+      if(!p)return d.midday?.roam_error?'<p class="warn">自由探索の記録を取得できません</p>':"";
+      const avg=a=>a.length?cash(Math.round(a.reduce((s,v)=>s+v,0)/a.length)):"—";
+      const done=r=>Number.isFinite(r.net?.["30m"]);
+      const line=(name,sub,value)=>`<div class="selRow mdLeg"><span><b>${esc(name)}</b><small>${esc(sub)}</small></span><span>${value}</span></div>`;
+      const exits=rows=>{
+        const complete=rows.filter(r=>Object.keys(p.exits).every(k=>Number.isFinite(r.net?.[k])));
+        if(!complete.length)return '<div class="note">全条件の価格が揃うと決済を比較します。</div>';
+        return Object.entries(p.exits).map(([k,label])=>line(label,complete.length+"件平均",avg(complete.map(r=>r.net[k])))).join("");
+      };
+      const cards=Object.entries(p.markets).sort(([a],[b])=>(p.rows.find(x=>x.m===b)?.t||0)-(p.rows.find(x=>x.m===a)?.t||0)).map(([m,title])=>{
+        const rr=p.rows.filter(r=>r.m===m),last=rr[0]?.t;
+        const head=`<span class="selRow"><span><b>${esc(title)}</b><small>${last?esc(jst(new Date((last+900)*1000).toISOString()))+" 開始枠":"初回待ち"}</small></span><span>${rr.filter(done).length}件<small>30分決済</small></span></span>`;
+        const cards=Object.entries(p.models).map(([n,name])=>{
+          const rows=rr.filter(r=>r.n===n);
+          if(!rows.length)return "";
+          const scored=rows.filter(done), picks=rows.filter(r=>r.s);
+          const latest=rows.filter(r=>r.t===rows[0].t);
+          const info=latest.filter(r=>r.s).map(r=>r.s+(r.side==="BUY"?"買":"売")).join("・")||latest[0].state;
+          const summary=`<span class="selRow"><span><b>${esc(name)}</b><small>${esc(info)}</small></span><span>${avg(scored.map(r=>r.net["30m"]))}<small>${scored.length}件平均</small></span></span>`;
+          const byMode=Object.entries(p.modes).map(([k,label])=>{
+            const a=scored.filter(r=>r.mode===k);
+            return line(label,a.length+"件 ・ 見送り"+rows.filter(r=>r.mode===k&&!r.s).length+"回",avg(a.map(r=>r.net["30m"])));
+          }).join("");
+          const history=picks.slice(0,12).map(r=>{const summary=line(r.s+(r.side==="BUY"?" 買":" 売")+" ・ "+p.modes[r.mode],jst(new Date((r.t+900)*1000).toISOString())+" "+r.why,done(r)?cash(r.net["30m"]):esc(r.state));
+            const values=Object.entries(p.exits).filter(([k])=>Number.isFinite(r.net?.[k]));
+            return values.length?detail("leg-"+m+n+r.t+r.mode,summary,values.map(([k,label])=>line(label,"",cash(r.net[k]))).join("")):summary;
+          }).join("");
+          return detail("roam-"+m+n,summary,`<p class="note">回答欠測 ${rows.filter(r=>r.state==="回答欠測").length}回 ・ 価格欠測 ${rows.filter(r=>r.state==="価格欠測").length}件</p>`+byMode+detail("exit-"+m+n,"決済7通りを比較",exits(picks))+history);
+        }).join("");
+        const pair=p.paired?.[m];
+        const paired=pair?`<div class="note">同時回答 ${pair.count}回平均 ・ 100万円を3等分し見送りは現金</div>`+line("Web Neon","",cash(pair.yen[0]))+line("Dot","",cash(pair.yen[1])):"";
+        return detail("roam-"+m,head,paired+(cards||"初回の探索待ち"));
+      }).join("");
+      return `<h2>ザラ場の自由探索（ペーパー）</h2><section class="card mdPaper"><div class="note">1案100万円換算 ・ 30分保有の費用後平均<br>市場 → AIを開くと選定理由と決済別の成績を表示</div>${cards}${detail("roam-notes","比較の条件","日本時間2・10・18時に探索。各枠15分後の5分足始値または最初の1分の気配で開始。初回のみ8時開始。見送りと欠測は平均から除外。参加回と銘柄数はAIごとに異なります。重複案は合算しません。理由は各AIの回答で、事実関係・貸株は未確認。決済比較は全7条件が揃った案のみ。1単位は米株・商品ETF20bp、日欧株40bp、FX2bp、GMO30bp。株・ETFの売りは費用に8bp加算。FX・GMOは気配での損益と費用控除後の不利な方。利確・損切・高値からの戻しは5分足確定後に次の始値で判定結果を反映。最長60分。")}</section>`;
+    };
     const globalPaper=()=>{
       const markets={JP:"日本株",EU:"欧州株",FX:"FX",ETF:"商品ETF",GMO:"GMO 暗号資産"};
       if (!d.midday?.world?.length) return "";
@@ -1101,6 +1138,7 @@ html,body{overscroll-behavior-y:contain}
       ${ref?`<div class="note">Saxo評価 ${cash(broker)} ・ 約15分遅延あり（取得 ${stamp(d.watch)}）</div>`:""}
       ${live.map(m=>m.held.map(x=>holding(m.market,x)).join("")+(m.pending.length?`<p>注文状態確認中 ・ ${esc(m.pending.map(t=>withName(t,m.market)).join(" / "))}</p>`:"")+(m.settling.length?`<p class="note">${markets[m.market]}株 ・ 損益照合待ち　${esc(m.settling.map(t=>withName(t,m.market)).join(" / "))}</p>${m.settling_estimates?.length?`<div class="note">照合待ちの値差 ・ 費用前、発注時為替で概算${Number.isFinite(m.settling_gross)?"　計 "+cash(m.settling_gross):"（一部のみ）"}<br>${m.settling_estimates.map(x=>esc(withName(x.ticker,m.market))+" "+cash(x.yen)).join(" / ")}</div>${Number.isFinite(m.settling_net_estimate)?`<div class="note">照合待ちの計上見込　${cash(m.settling_net_estimate)} ・ 決済直前の為替、各値差の絶対額の1%を控除した推定</div>`:""}`:""}`:"")).join("")}</section>
       <h2>これまでの確定損益</h2><section class="card selSettled"><div class="selRow"><b>米欧株 合計</b>${cash(live.length===2?sum(live,"total"):null)}</div>${settled}</section>
+      ${roam()}
       ${midday()}
       ${d.midday?.world_error?'<p class="warn">他市場のペーパーを取得できません</p>':globalPaper()}
       <h2>AIの成績くらべ（模擬売買）</h2>
