@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./atlas-192.png">
 <link rel="manifest" href="./site.webmanifest">
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20261230113554">
+<meta name="build" content="20270101031113">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
@@ -208,6 +208,9 @@ header>div{min-width:0} header .btn{padding:8px}
 #aiSelection summary:after,#aiArchive>summary:after{content:"＋";color:var(--muted)}
 #aiSelection details[open]>summary:after,#aiArchive[open]>summary:after{content:"−"}
 #aiSelection .selBody{padding:0 0 12px;font-size:13px;line-height:1.65}
+#aiSelection .mdLeg{padding:7px 0;border-top:1px solid var(--line)}
+#aiSelection .mdPaper .selRow>span:first-child{overflow-wrap:anywhere}
+#aiSelection .mdPaper .selRow>span:last-child>span{display:block}
 #aiSelection .selBody p{margin:8px 0}
 #aiSelection .tabs{display:flex;margin-bottom:8px}
 #aiSelection .tabs{width:100%}
@@ -1017,14 +1020,34 @@ html,body{overscroll-behavior-y:contain}
       if (!m?.day) return "";
       const names={dot:"Dot",webneon:"Web Neon",astra6:"Astra 6.3 合議",dot6:"Dot 合議",decision:"Decision",decision_top_control:"Decision 首位対照",claude:"Claude",codex:"Codex",neon:"Agy",chat_monitor_LULU:"監視候補",chat_monitor_TSLA:"監視候補","astra6/momentum":"Astra 勢い","astra6/relative strength":"Astra 相対強度"};
       const paused=({RATE_LIMIT:"利用制限で一時停止。自動再判定待ち",DAILY_BUDGET:"本日の試験上限に到達",API_PAUSED:"API一時停止",PANEL_PAUSED:"成績による停止",ENDED:"試験終了"})[m.pause];
-      const rows=m.items.map(r=>{
-        const time=Math.floor(r.minute/60)+":"+String(r.minute%60).padStart(2,"0");
-        const label=({RATE_LIMIT:"利用制限・欠測",HTTP_429:"利用制限・欠測",PENDING:"判定待ち",LATE:"期限超過",ENDED:"試験終了",PASS:"見送り",CLOSED:"30分後",OPEN:"途中",WAIT_ENTRY:"開始前",WAIT_PRICE:"価格待ち",MISSING_EXIT:"出口欠測",MISSING_ENTRY:"入口欠測"})[r.state]||"判定なし";
-        const pick=r.ticker?esc(r.ticker)+(r.side==="BUY"?" 買":" 売"):"";
-        return `<div class="selRow"><div>${esc(names[r.name]||r.name)}<div class="note">${time} ET　${pick} ${label}</div></div>${r.state==="PASS"||r.yen==null?"—":cash(r.yen)}</div>`;
+      const clock=n=>Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
+      const model=k=>names[k]||({"astra6/reversal":"Astra 反転","astra6/volume":"Astra 出来高","astra6/breakout quality":"Astra 突破","astra6/trading cost":"Astra 費用"})[k]||(k.startsWith("dot6/")?"Dot 個別 "+k.slice(5):k);
+      const label=r=>({RATE_LIMIT:"利用制限",HTTP_429:"利用制限",PENDING:"判定待ち",LATE:"期限超過",ENDED:"試験終了",PASS:"見送り",CLOSED:"決済",OPEN:"含み",WAIT_ENTRY:"開始前",WAIT_PRICE:"価格待ち",MISSING_EXIT:"出口欠測",MISSING_ENTRY:"入口欠測",MISSING:"未取得"})[r.state]||"未採点";
+      const orders=m.items.filter(r=>r.ticker);
+      const passes=m.items.filter(r=>!r.ticker);
+      const px=x=>Number.isFinite(x)?"$"+Number(x.toFixed(4)):"—";
+      const row=r=>`<div class="selRow mdLeg"><span><b>${esc(r.ticker)} ${r.side==="BUY"?"買":"売"}</b> ・ ${clock(r.minute)}判定<small>${clock(r.minute+5)} → ${clock(r.minute+35)} ET</small>${r.price_in?`<small>${px(r.price_in)} → ${px(r.price_out)}</small>`:""}</span><span>${Number.isFinite(r.yen)?cash(r.yen):"—"}<small>${label(r)}${r.at!=null?" "+clock(r.at):""}</small></span></div>`;
+      const groups=[...new Set(orders.map(r=>r.name))];
+      const list=groups.map(k=>{
+        const rr=orders.filter(r=>r.name===k);
+        const closed=rr.filter(r=>r.state==="CLOSED"&&Number.isFinite(r.yen));
+        const active=rr.filter(r=>r.state==="OPEN");
+        const waiting=rr.length-closed.length-active.length;
+        const status=[active.length?"保有 "+active.length:"",closed.length?"決済 "+closed.length:"",waiting?label(rr.find(r=>!["CLOSED","OPEN"].includes(r.state))||rr[0]):""].filter(Boolean).join(" ・ ");
+        const money=(a,t)=>a.length?`<span>${sum(a,"yen")==null?"—":cash(sum(a,"yen"))}<small>${t}</small></span>`:"";
+        const tickers=[...new Set(rr.map(r=>r.ticker+(r.side==="BUY"?"買":"売")))];
+        return detail("md-"+m.day+k,`<span class="selRow"><span><b>${esc(model(k))}</b><small>${esc(tickers.slice(0,2).join("・"))}${tickers.length>2?" ほか":""}</small><small>${status}</small></span><span>${money(active,"含み")}${money(closed,"決済計")}${!active.length&&!closed.length?"—":""}</span></span>`,rr.map(row).join(""));
       }).join("");
+      const rest=passes.length?detail("md-pass-"+m.day,`見送り・判定状況（${passes.length}件）`,passes.map(r=>`<div class="selRow mdLeg"><span>${clock(r.minute)}　${esc(model(r.name))}</span><span>${label(r)}</span></div>`).join("")):"";
       const comparison=m.days?`${m.days}日平均　Decision ${esc(m.decision)}bp ／ 価格のみ ${esc(m.simple)}bp`:"判定後の決済待ち";
-      return `<section class="card">${paused?`<p class="note">Decision ・ ${paused}</p>`:""}${detail("midday-paper",`<b>米国ザラ場の仮想損益</b>　${esc(m.day.slice(5))}`,`<div class="note">${stamp(m.asof)}更新・1案100万円換算。5分後の始値から30分、買い20bp・売り28bp控除。欠測は損益集計外。個別票・対照は合算しません。</div>${rows}<p><b>寄り前の見送り比較 ${m.stopped?"終了":"観測中"}</b></p><div class="note">前日引け前55分の同方向銘柄を外すルールとDecisionの比較。費用控除後の仮想差。<br>${comparison}${m.price_days?`<br>AI欠測時も含む価格判定 ${esc(m.price_days)}日平均 ${esc(m.price_delta)}bp`:""}</div>` )}</section>`;
+      return `<h2>米国ザラ場（ペーパー）</h2><section class="card mdPaper">
+        <div class="selRow"><b>${esc(m.day.slice(5).replace("-","/"))} 米国時間</b><small>${stamp(m.asof)} 更新</small></div>
+        <div class="note">1案100万円換算 ・ 費用控除後<br>個別票・対照・監視候補は別集計</div>
+        ${paused?`<p class="note">Decision ・ ${paused}</p>`:""}
+        ${list||'<p class="note">この日の売買候補はまだありません</p>'}
+        ${rest}
+        ${detail("midday-paper","計算方法・寄り前の見送り比較",`判定5分後の始値で入り30分保有。買い20bp・売り28bp控除。欠測は除外。同じ銘柄の別の票は合算せず、実損益にも含めません。<p><b>寄り前の見送り比較 ${m.stopped?"終了":"観測中"}</b></p>前日引け前55分の同方向銘柄を外すルールとDecisionの比較。費用控除後の仮想差。<br>${comparison}${m.price_days?`<br>AI欠測時も含む価格判定 ${esc(m.price_days)}日平均 ${esc(m.price_delta)}bp`:""}`)}
+      </section>`;
     };
     const matches=(m,x)=>paper.filter(r=>r.market===m && r.day===x.day && r.picks.some(p=>p.ticker===x.ticker&&p.side===x.side));
     const holding=(m,x)=>{
