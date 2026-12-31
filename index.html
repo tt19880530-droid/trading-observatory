@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./atlas-192.png">
 <link rel="manifest" href="./site.webmanifest">
 <meta name="theme-color" content="#0b0f14">
-<meta name="build" content="20270101031751">
+<meta name="build" content="20270101032503">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
@@ -1024,11 +1024,20 @@ html,body{overscroll-behavior-y:contain}
       const cards=d.midday.world.map(v=>{
         const rr=v.items, last=rr[0], paired=rr.filter(r=>r.state==="CLOSED"&&["FOLLOW","PASS"].includes(r.ai)&&Number.isFinite(r.yen));
         const avg=ai=>paired.length?cash(Math.round(paired.reduce((a,r)=>a+(ai&&r.ai==="PASS"?0:r.yen),0)/paired.length)):"—";
+        const modelLabels={webneon:"Web Neon",dot:"Dot",codex:"Codex",claude:"Claude",neon:"Agy"};
+        const ballot=r=>Object.entries(r.votes||{}).map(([k,x])=>esc(modelLabels[k]||k)+(x==="FOLLOW"?" 採用":" 見送り")).join(" ・ ");
+        const models=Object.entries(modelLabels).map(([k,name])=>{
+          const votes=rr.filter(r=>r.votes?.[k]);
+          if(!votes.length)return "";
+          const scored=votes.filter(r=>r.state==="CLOSED"&&Number.isFinite(r.yen));
+          const mean=withAI=>scored.length?cash(Math.round(scored.reduce((n,r)=>n+(withAI&&r.votes[k]==="PASS"?0:r.yen),0)/scored.length)):"—";
+          return `<div class="selRow mdLeg"><span><b>${name}</b><small>回答 ${votes.length} ・ 決済 ${scored.length}</small></span><span>${mean(true)}<small>全参加 ${mean(false)}</small></span></div>`;
+        }).join("");
         const ticker=r=>esc(r.s)+(r.d>0?" 買":" 売");
-        const summary=`<span class="selRow"><span><b>${esc(markets[v.market])}</b><small>${v.t?esc(jst(new Date(v.t*1000).toISOString()))+" 枠":"初回待ち"}</small><small>${last&&last.t===v.t?ticker(last)+" ・ "+vote(last):v.t?"候補なし・価格不足":""}</small></span><span>${avg(true)}<small>AI平均 ・ ${paired.length}件</small></span></span>`;
-        return detail("global-"+v.market,summary,`<div class="note">${v.t?"直近の価格 "+v.coverage+" / "+v.size+" ・ データ不足 "+v.missing+"回":"対象 "+v.size+"銘柄"}<br>同じ判定にすべて参加した平均 ${avg(false)}</div>`+rr.map(r=>`<div class="selRow mdLeg"><span><b>${ticker(r)}</b><small>${time(r.t+300)} → ${time(r.t+2100)} JST</small><small>${vote(r)}${r.lag?" ・ "+r.lag/60+"分遅延":""}</small></span><span>${Number.isFinite(r.yen)?cash(r.yen):"—"}<small>${r.ai==="FOLLOW"?"":"仮に参加 ・ "}${status(r)}</small></span></div>`).join(""));
+        const summary=`<span class="selRow"><span><b>${esc(markets[v.market])}</b><small>${v.t?esc(jst(new Date(v.t*1000).toISOString()))+" 枠":"初回待ち"}</small><small>${last&&last.t===v.t?ticker(last)+" ・ "+vote(last):v.t?"候補なし・価格不足":""}</small></span><span>${avg(true)}<small>Decision ・ ${paired.length}件</small></span></span>`;
+        return detail("global-"+v.market,summary,`<div class="note">${v.t?"直近の価格 "+v.coverage+" / "+v.size+" ・ データ不足 "+v.missing+"回":"対象 "+v.size+"銘柄"}<br>同じ判定にすべて参加した平均 ${avg(false)}</div>`+models+rr.map(r=>`<div class="selRow mdLeg"><span><b>${ticker(r)}</b><small>${time(r.t+300)} → ${time(r.t+2100)} JST</small><small>Decision ${vote(r)}${r.lag?" ・ "+r.lag/60+"分遅延":""}</small>${ballot(r)?`<small>${ballot(r)}</small>`:""}</span><span>${Number.isFinite(r.yen)?cash(r.yen):"—"}<small>${r.ai==="FOLLOW"?"":"仮に参加 ・ "}${status(r)}</small></span></div>`).join(""));
       }).join("");
-      return `<h2>他市場のザラ場（ペーパー）</h2><section class="card mdPaper"><div class="note">Decision ・ 各市場の直近取引日 ・ 時刻は日本時間<br>1案100万円換算。決済済みの比較で見送りは0円、欠測は除外。</div>${cards}${detail("global-method","条件・費用","15分ごとに直近15分の変動率が最大の候補を順張り。判定枠の5分後から30分間。価格は15分ごとに更新。日本・欧州株40bp、商品ETF20bp、売りは各8bp加算。FXは2bp、GMOは30bpと売買気配の不利な方。実際の売建可否は未確認。市場別の日付は株・ETFは現地、FX・GMOは日本基準。重複する時間帯を含むため合計は表示しません。")}</section>`;
+      return `<h2>他市場のザラ場（ペーパー）</h2><section class="card mdPaper"><div class="note">各市場の直近取引日 ・ 時刻は日本時間<br>1案100万円換算。決済済みの比較で見送りは0円、欠測は除外。展開すると各AIの回答分を同じ候補の全参加平均と比較できます。</div>${cards}${detail("global-method","条件・費用","15分ごとに直近15分の変動率が最大の候補を順張り。判定枠の5分後から30分間。価格は15分ごとに更新。日本・欧州株40bp、商品ETF20bp、売りは各8bp加算。FXは2bp、GMOは30bpと売買気配の不利な方。実際の売建可否は未確認。市場別の日付は株・ETFは現地、FX・GMOは日本基準。重複する時間帯を含むため合計は表示しません。")}</section>`;
     };
     const midday=()=>{
       const m=d.midday;
