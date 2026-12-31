@@ -800,6 +800,15 @@ html,body{overscroll-behavior-y:contain}
   const cls = (v) => v > 0 ? "pos" : v < 0 ? "neg" : "muted";
   const jst = (s) => s ? new Date(s).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
   const ageMin = (s) => s ? (Date.now() - new Date(s).getTime()) / 60000 : Infinity;
+  // Owner 2026-12-31: company name beside each ticker. m = "US"/"EU"/"JP"; without it, a ticker that means two companies stays bare.
+  const coName = (t, m) => {
+    const [key, venue] = String(t ?? "").replace(/\.(DE|PA|AS|MI|HE|BR|T)$/, "").split(":"), n = feed?.names || {};
+    m ||= /^(xnas|xnys|arcx|xase|bats|pcx)$/i.test(venue || "") ? "US" : /^(xetr|xpar|xams|xmil|xhel|xbru|fse|mil|par|ams)$/i.test(venue || "") ? "EU" : /^xtks$/i.test(venue || "") ? "JP" : "";
+    const got = m ? [n[m]?.[key]] : [...new Set([n.US?.[key], n.EU?.[key], n.JP?.[key]].filter(Boolean))];
+    return got.length === 1 && got[0] && got[0] !== key ? got[0] : "";
+  };
+  const withName = (t, m) => { const n = coName(t, m); return n ? `${t}（${n}）` : String(t ?? ""); };
+  const laneMarket = (k) => /us_ai|ainews/.test(k || "") ? "US" : /eu_stock|euai/.test(k || "") ? "EU" : /_jp_|jps/.test(k || "") ? "JP" : "";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let feed = null, range = 7, evLane = "", evMax = 20;
   let pnlRange = (() => { try { const v = localStorage.getItem("pnlRange"); return v == null ? 0 : +v; } catch (_) { return 0; } })();
@@ -1012,12 +1021,12 @@ html,body{overscroll-behavior-y:contain}
       const tag=({raise:"上方修正後の反落",cut:"RH型・見通し引下げ",sec_rank:"SEC順位売り",neon:"Web Neon"})[x.tag] || (m==="US"?"米国AI株":"欧州AI株");
       const reason=x.tag==="raise"&&x.move!=null?`寄りから15分で${esc(x.move)}%。下落幅が条件を満たしたため反落売り。`:(x.why||[]).map(w=>`<p><b>${esc(w.model)}の選定理由（原文）</b><br>${esc(w.reason)}</p>`).join("");
       const ccy=m==="US"?"$":"€", hasEst=Number.isFinite(x.estimate);
-      const pxLine=`${ccy}${esc(x.entry??"—")}${x.last!=null?` → ${ccy}${esc(x.last)}`:""}`;
-      return detail(m+x.day+x.ticker,`<span class="selRow"><span><b>${esc(x.ticker)}</b>　${side(x.side)} ${esc(x.qty)}株<small>${tag} ・ ${pxLine}</small></span><span>${cash(hasEst?x.estimate:x.broker)}<small>${hasEst?"Yahoo概算":"Saxo遅延"}</small></span></span>`,
+      const px=v=>Number.isFinite(v)?v.toFixed(2):v??"—", pxLine=`${ccy}${esc(px(x.entry))}${x.last!=null?` → ${ccy}${esc(px(x.last))}`:""}`;
+      return detail(m+x.day+x.ticker,`<span class="selRow"><span><b>${esc(withName(x.ticker,m))}</b>　${side(x.side)} ${esc(x.qty)}株<small>${tag} ・ ${pxLine}</small></span><span>${cash(hasEst?x.estimate:x.broker)}<small>${hasEst?"Yahoo概算":"Saxo遅延"}</small></span></span>`,
         `${reason}<div>口座評価 ${cash(x.broker)}${hasEst?" ・ Yahoo参考 "+cash(x.estimate)+"  "+stamp(x.asof):""}</div>${why?"同じ方向を選んだAI（採用元とは限りません）"+why:reason?"":"選定理由の記録なし"}`);
     };
     const settled=live.map(m=>detail("closed"+m.market,`<span class="selRow"><span>${markets[m.market]}株　${m.count}件<small>${m.wins}勝${m.count?`（${Math.round(100*m.wins/m.count)}%）`:""}</small></span>${cash(m.total)}</span>`,
-      "台帳記録 "+span(m.start?.slice(0,10),m.end?.slice(0,10))+"<br>直近の確定分"+m.recent.map(c=>`<div class="selRow"><span>${esc(jst(c.t))}　${esc(c.ticker)} ${side(c.side)}</span>${cash(c.pnl_jpy)}</div>`).join(""))).join("");
+      "台帳記録 "+span(m.start?.slice(0,10),m.end?.slice(0,10))+"<br>直近の確定分"+m.recent.map(c=>`<div class="selRow"><span>${esc(jst(c.t))}　${esc(withName(c.ticker,m.market))} ${side(c.side)}</span>${cash(c.pnl_jpy)}</div>`).join(""))).join("");
     const ref=estCount>0 && mixed!=null, allRef=est!=null;
     const at=ref?held.filter(x=>x.asof).map(x=>x.asof).sort()[0]:d.watch;
     const stale=ageMin(at)>10;
@@ -1029,7 +1038,7 @@ html,body{overscroll-behavior-y:contain}
       <div class="selTotal">${held.length?cash(ref?mixed:broker):unresolved?"照合中":"保有なし"}</div>
       <div class="note">${stale?"前回記録 ・ ":""}${stamp(at)}${ref?" ・ Yahoo最終値 × 発注時為替、費用前":held.length?" ・ 最大約15分遅延":""}</div>
       ${ref?`<div class="note">Saxo評価 ${cash(broker)} ・ 約15分遅延あり（取得 ${stamp(d.watch)}）</div>`:""}
-      ${live.map(m=>m.held.map(x=>holding(m.market,x)).join("")+(m.pending.length?`<p>注文状態確認中 ・ ${esc(m.pending.join(" / "))}</p>`:"")+(m.settling.length?`<p class="note">${markets[m.market]}株 ・ 損益照合待ち　${esc(m.settling.join(" / "))}</p>${m.settling_estimates?.length?`<div class="note">照合待ちの値差 ・ 費用前、発注時為替で概算${Number.isFinite(m.settling_gross)?"　計 "+cash(m.settling_gross):"（一部のみ）"}<br>${m.settling_estimates.map(x=>esc(x.ticker)+" "+cash(x.yen)).join(" / ")}</div>${Number.isFinite(m.settling_net_estimate)?`<div class="note">照合待ちの計上見込　${cash(m.settling_net_estimate)} ・ 決済直前の為替、各値差の絶対額の1%を控除した推定</div>`:""}`:""}`:"")).join("")}</section>
+      ${live.map(m=>m.held.map(x=>holding(m.market,x)).join("")+(m.pending.length?`<p>注文状態確認中 ・ ${esc(m.pending.map(t=>withName(t,m.market)).join(" / "))}</p>`:"")+(m.settling.length?`<p class="note">${markets[m.market]}株 ・ 損益照合待ち　${esc(m.settling.map(t=>withName(t,m.market)).join(" / "))}</p>${m.settling_estimates?.length?`<div class="note">照合待ちの値差 ・ 費用前、発注時為替で概算${Number.isFinite(m.settling_gross)?"　計 "+cash(m.settling_gross):"（一部のみ）"}<br>${m.settling_estimates.map(x=>esc(withName(x.ticker,m.market))+" "+cash(x.yen)).join(" / ")}</div>${Number.isFinite(m.settling_net_estimate)?`<div class="note">照合待ちの計上見込　${cash(m.settling_net_estimate)} ・ 決済直前の為替、各値差の絶対額の1%を控除した推定</div>`:""}`:""}`:"")).join("")}</section>
       <h2>これまでの確定損益</h2><section class="card selSettled"><div class="selRow"><b>米欧株 合計</b>${cash(live.length===2?sum(live,"total"):null)}</div>${settled}</section>
       <h2>AIの成績くらべ（模擬売買）</h2>
       <section class="card selPaper"><div id="selBoard"></div></section>`;
@@ -1054,10 +1063,10 @@ html,body{overscroll-behavior-y:contain}
           const lines=list.map(r=>{
             const n=value(r), rank=n==null?"–":1+list.filter(o=>value(o)!=null&&value(o)>n).length;
             const status=r.status==="missing"?"欠測":r.status==="abstain"?"見送り":r.latest!=null?"採点済":r.provisional!=null?"暫定":r.estimate!=null?"途中":"未採点";
-            const tick=r.picks.map(p=>p.ticker+(p.side==="LONG"?"買":"売")+(p.not_traded?"（"+p.not_traded+"）":"")).join("　");
+            const tick=r.picks.map(p=>withName(p.ticker,market)+(p.side==="LONG"?"買":"売")+(p.not_traded?"（"+p.not_traded+"）":"")).join("　");
             return detail(market+group+r.model,`<span class="selRow"><span><b>${rank}　${esc(r.model)}</b><small>${esc(tick||r.missing_reason||status)}</small></span><span>${cash(n)}<small>${mode==="now"?(r.day!==day?"別日":status==="採点済"?"":status):`${r.days}日中${r.wins}勝`}</small></span></span>`,
               `全期間の累計 ${cash(r.total)} ・ ${r.days}日中${r.wins}勝<br>${span(r.start,r.end)}<p>${esc(r.day)} ・ ${status} ${r.asof?stamp(r.asof):""}</p>`+
-              r.picks.map(p=>`<p><b>${esc(p.ticker)}　${side(p.side)}</b><br>${esc(p.reason||"理由の記録なし")}</p>`).join(""));
+              r.picks.map(p=>`<p><b>${esc(withName(p.ticker,market))}　${side(p.side)}</b><br>${esc(p.reason||"理由の記録なし")}</p>`).join(""));
           });
           return `<h3>${esc(group)}</h3>`+lines.slice(0,3).join("")+(lines.length>3?`<details class="more" data-key="${esc("more"+market+group)}" ${opened.has("more"+market+group)?"open":""}><summary>ほか${lines.length-3}件</summary>${lines.slice(3).join("")}</details>`:"");
         }).join("")+`<details class="more" data-key="rules" ${opened.has("rules")?"open":""}><summary>計算の条件</summary><div class="selBody">${[...new Set(rows.map(r=>r.group))].map(g=>`<p><b>${esc(g)}</b><br>${esc(rows.find(r=>r.group===g).note)}</p>`).join("")}<p>実際の損益とは合算できません。途中の値は公開株価の最新値から計算し、確定後に置き換えます。</p></div></details>`;
@@ -1883,7 +1892,7 @@ html,body{overscroll-behavior-y:contain}
     const split=parts.length && parts.every(x=>Number.isFinite(x.change));
     const diff=split && Number.isFinite(amount) ? amount-parts.reduce((v,x)=>v+x.change,0) : null;
     return `<div class="partLine"><b>${esc(label)}</b><span>日計 ${cash(amount)}</span></div>`+
-      parts.map(x=>`<div class="partLine"><span>${esc(x.ticker)} ${esc(x.side)}${x.qty?esc(x.qty)+(["nikkei","mnight"].includes(key)?"枚":key==="usetf"?"口":"株"):""}
+      parts.map(x=>`<div class="partLine"><span>${esc(withName(x.ticker,key==="usetf"?"US":laneMarket(key)))} ${esc(x.side)}${x.qty?esc(x.qty)+(["nikkei","mnight"].includes(key)?"枚":key==="usetf"?"口":"株"):""}
       <small>${key==="usetf"&&etfLabels[x.strategy]?esc(etfLabels[x.strategy])+" ・ ":""}${esc(x.state)}${x.state==="明細待ち"?" ・ 見込":""}</small></span><span>${cash(split?x.change:x.net)}
       ${split && Number.isFinite(x.net) && Math.abs(x.net-x.change)>.5?`<small>取引全体 ${signed(x.net)}</small>`:""}</span></div>`).join("")+
       (Math.abs(diff)>.5?`<div class="note">口座評価と銘柄別試算の差 ${signed(diff)}</div>`:"")+
@@ -1920,7 +1929,7 @@ html,body{overscroll-behavior-y:contain}
       ["qqq_2down_overnight","QQQ・SMH・XLK 夜間","15:57〜翌朝ほか"],["gdxj_ibs_overnight","GDXJ 安値引け","15:57〜翌朝"],["ewy_ibs_overnight","EWY 韓国株","引け前〜翌日"],["xbi_spy_pair","XBI買い・SPY売り","米国・3営業日"],
       ["gld_tom","GLD 金","月替わり・VIX急変時"],["gdx_tom","GDX 金鉱株","月替わり"],["copx_tom","COPX 銅鉱株","月替わり・高値更新"],["ewz_breakout","EWZ ブラジル株","高値更新・10営業日"],
       ["us_month_end_rebal","SPY 月末買い","月末の引け前"],["tlt_month_end_rebal","TLT 米国債","月末5営業日"],["tlt_10y_auction_short","TLT 国債入札前売り","引け前・1泊"],
-      ["brent_preroll_short","ブレント原油売り","月初の第1〜4営業日"],["wti_roll","WTI 原油買い","第5〜9営業日"]]],
+      ["brent_preroll_short","ブレント原油売り","新規停止"],["wti_roll","WTI 原油買い","第5〜8営業日"]]],
     ["","fx","月末ロンドンフィックス","ロンドン 16:03〜17:00","月末の値決め後にドル円を買う","usdjpy_london_fix"],
     ["","jp","ADRの価格差","09:02〜15:00","米国預託証券に対する日本株の出遅れを狙う","jp_adr_residual"],
     ["","jp","上方修正後の買い","09:05〜・21営業日","日本株の上方修正後、余力内で保有","jp_revision21"],
@@ -2115,7 +2124,7 @@ html,body{overscroll-behavior-y:contain}
           <div class="dr-score${simulated?" dr-study":""}" style="--pct:${score??0}%" aria-label="${title} ${score??""}"><b>${score??"―"}</b><small>${title}</small></div></div>
         <div class="dr-time">◷ ${clock}</div>
         ${measured?`<div class="dr-nums">${stat("期間損益",complete?signed(s.net):"—",complete?cls(s.net):"")}${stat(child?.pending?"累計・見込":"累計",signed(real),cls(real))}${deckCurve(s)}</div>`:`<div class="dr-plain">${rule}</div>`}
-        ${child?`<div class="dr-time">${esc(rule)}${child.tickers.length?" ・ "+esc(child.tickers.join("／")):""}</div>`:""}
+        ${child?`<div class="dr-time">${esc(rule)}${child.tickers.length?" ・ "+esc(child.tickers.map(t=>withName(t)).join("／")):""}</div>`:""}
         ${simulated?`<div class="dr-time">${esc(study)}</div>`:""}
         ${s.n&&complete?meter("利益比率",s.share)+meter("プラス日率",s.hit):""}
         <div class="dr-foot"><span>${note}</span><span>詳細 <i>⌄</i></span></div></summary>
@@ -2147,10 +2156,10 @@ html,body{overscroll-behavior-y:contain}
   function renderBoard() {
     const {strategyMeta = {}, additionalStrategies = [], etfStrategies = []} = feed.strategy_details || {};
     renderStrategyCards("additionalStrategies", insertStrategy(additionalStrategies, "saxo_wti_roll", [
-      "saxo_brent_preroll_short", "ブレント原油 BD1〜4ショート（カナリア）",
-      "ブレント先物CFD（OILUK・金利0・空売り可）を毎月BD1〜4に売り建て→BD5のWTIロングへバトンタッチ",
-      ["毎月1回（4営業日保有）・20万円固定カナリア枠（口座X BD1〜9自動振替共有）",
-       "想定+238bp（22–26年5年連続プラス・20万円で約+4,760円/回）", "株・FXと無相関・金利0bp・+6%損切・-3万円停止"]
+      "saxo_brent_preroll_short", "ブレント原油売り（新規停止）",
+      "ブレント先物CFD（OILUK）の新規売りと貸出を停止",
+      ["月初の振替なし",
+       "2026年の代理気配で不振", "既存分の決済と照合は維持"]
     ]));
     const etfsWithAuction = insertStrategy(etfStrategies, "saxo_div_etf_exdiv_short", [
       "saxo_tlt_10y_auction_short", "TLT 米10年債入札前ショート（カナリア）",
@@ -2612,7 +2621,7 @@ html,body{overscroll-behavior-y:contain}
     el.innerHTML = `<div class="kv"><div class="k">株・暗号資産（価格取得済み分・+は上がると得）</div><div class="v ${cls(x.risk_jpy)}">${signed(x.risk_jpy)}（総資産の${pctTxt}）</div>
       <div class="k">金</div><div class="v">${((x.incomplete_buckets || []).includes("gold") ? "不明（評価未取得分あり）" : signed(x.gold_jpy))}</div><div class="k">FX</div><div class="v">${((x.incomplete_buckets || []).includes("fx") ? "不明（評価未取得分あり）" : signed(x.fx_jpy))}</div>
       <div class="k">3日以内の重要指標</div><div class="v">${ev}</div></div>
-      <table class="topn" style="margin-top:6px"><tbody>${x.rows.map((r) => `<tr><td style="text-align:left">${esc(r.lane)}<div class="note">価格時点 ${r.price_at ? jst(r.price_at) : "不明"}${r.stale ? "・最新値未確認" : ""}</div></td><td class="${cls(r.jpy)}">${signed(r.jpy)}</td></tr>`).join("")}</tbody></table>
+      <table class="topn" style="margin-top:6px"><tbody>${x.rows.map((r) => `<tr><td style="text-align:left">${esc(r.lane.replace(/^(米国|欧州)AI株 (\S+)$/, (_, a, t) => `${a}AI株 ${withName(t, a === "米国" ? "US" : "EU")}`))}<div class="note">価格時点 ${r.price_at ? jst(r.price_at) : "不明"}${r.stale ? "・最新値未確認" : ""}</div></td><td class="${cls(r.jpy)}">${signed(r.jpy)}</td></tr>`).join("")}</tbody></table>
       <div class="note">実数量×取得済み市場価格×換算率。目標額は含めません。${(x.unknown || []).map(r => esc(r.lane) + "：" + esc(r.reason)).join(" ／ ")}。欠測がある場合、合計は取得済み分のみ。株と暗号資産は同じ日に一緒に下がりやすいので、合計が大きく片寄ったまま重要指標を迎えると振れが大きくなります。</div>`;
   }
 
@@ -2661,7 +2670,7 @@ html,body{overscroll-behavior-y:contain}
     OWNER_STOP: "オーナー指示で停止", OWNER_STOP_FLATTEN: "オーナー指示で停止・精算", IDLE: "待機中", OUTSIDE_WINDOW: "時間外待機", OUTSIDE_TRADING_WINDOW: "売買時間外・待機",
     HTTP429_RATE_LIMITED_RETRY_NEXT_CYCLE: "API制限のため次回更新待ち"
   };
-  const blockerText = (b) => BLOCKERS[String(b).split(":")[0]] || String(b);
+  const blockerText = (b) => BLOCKERS[String(b).split(":")[0]] || String(b).replace(/^(\d{4}-\d\d-\d\d\/)([A-Z][A-Z0-9_.]*)(?=:)/, (_, d, t) => d + withName(t));
   function renderSaxoCopy(k) {
     if (k.core_hold) return renderCopyStopped(k);
     const orig = k;
@@ -2681,7 +2690,7 @@ html,body{overscroll-behavior-y:contain}
       const p = held[symbol], pnl = p ? (p.known ? p.pnl : null) : null;
       const vote = votes[key], target = targets[key];
       const heldText = p && p.amount !== 0 ? `<span class="${p.amount > 0 ? "pos" : "neg"}">${p.amount > 0 ? "買" : "売"}</span> ${number(Math.abs(p.amount))}` : '<span class="muted">保有なし</span>';
-      return `<div class="saxo-vote-row"><div><b>${esc(key || symbol)}</b> <span class="${cls(vote)}">票 ${Number.isFinite(vote) ? (vote > 0 ? "+" : "") + number(vote) : "—"}</span><div class="muted" style="font-size:10px">${esc(symbol)}</div></div>
+      return `<div class="saxo-vote-row"><div><b>${esc(withName(key || symbol, "US"))}</b> <span class="${cls(vote)}">票 ${Number.isFinite(vote) ? (vote > 0 ? "+" : "") + number(vote) : "—"}</span><div class="muted" style="font-size:10px">${esc(symbol)}</div></div>
         <div style="text-align:right">${heldText}<div class="muted" style="font-size:11px">目標 ${Number.isFinite(target) ? (target > 0 ? "買 " : target < 0 ? "売 " : "") + yen(Math.abs(target)) : "—"}</div>
         <div class="${cls(pnl)}" style="font-size:11px">含み損益 ${signed(pnl)}</div></div></div>`;
     }).join("");
@@ -2998,7 +3007,7 @@ html,body{overscroll-behavior-y:contain}
     const add = extra.reduce((s, a) => s + (a.pnl_jpy || 0), 0);
     const d = { ...d0, trades: [...extra, ...(d0.trades || [])].sort((a, b) => String(a.opened_at).localeCompare(String(b.opened_at))),
       total_pnl_jpy: (d0.total_pnl_jpy || 0) + add, realized_pnl_jpy: (d0.realized_pnl_jpy || 0) + add, closed: (d0.closed || 0) + extra.length };
-    const rows = (d.trades || []).slice().reverse().map((t) => `<div class="hrow"><div>${esc(t.instrument)} ${t.side === "Buy" ? "買" : "売"} ${number(t.qty)} @${number(t.open_price)}${t.status === "closed" ? ` → ${number(t.close_price)}` : t.price != null ? ` ・評価 ${number(t.price)}（価格時点 ${t.price_at ? jst(t.price_at) : "不明"}）` : ""}<div class="sub muted" style="font-size:11px">${jst(t.opened_at)}${t.closed_at ? "→" + jst(t.closed_at) : "〜保有中"} ・ ${esc(ACC[t.account] || t.account || "")}${t.note ? " ・ " + esc(t.note) : ""}</div></div><span class="${cls(t.pnl_jpy)}">${t.pnl_jpy != null ? signed(t.pnl_jpy) : "—"}</span></div>`).join("");
+    const rows = (d.trades || []).slice().reverse().map((t) => `<div class="hrow"><div>${esc(withName(t.instrument))} ${t.side === "Buy" ? "買" : "売"} ${number(t.qty)} @${number(t.open_price)}${t.status === "closed" ? ` → ${number(t.close_price)}` : t.price != null ? ` ・評価 ${number(t.price)}（価格時点 ${t.price_at ? jst(t.price_at) : "不明"}）` : ""}<div class="sub muted" style="font-size:11px">${jst(t.opened_at)}${t.closed_at ? "→" + jst(t.closed_at) : "〜保有中"} ・ ${esc(ACC[t.account] || t.account || "")}${t.note ? " ・ " + esc(t.note) : ""}</div></div><span class="${cls(t.pnl_jpy)}">${t.pnl_jpy != null ? signed(t.pnl_jpy) : "—"}</span></div>`).join("");
     const st = d.error ? ["bad", "読み込み失敗"] : d.open ? ["ok", `保有中 ${d.open}件`] : ["warn", "保有なし"];
     $("laneDisc").innerHTML = `<div class="lane-head"><div class="t">裁量・例外枠（オーナー手動）</div><div><span class="pill ${st[0]}">${st[1]}</span></div></div>
       <div class="kv"><div class="k">累計（確定＋含み）</div><div class="v ${cls(d.total_pnl_jpy)}">${signed(d.total_pnl_jpy)}</div>
@@ -3092,7 +3101,7 @@ html,body{overscroll-behavior-y:contain}
         : /CLOSED/.test(what) || (what === "CLOSE" && ["gmo_copy", "saxo_copy"].includes(e.lane)) ? "決済"
         : `${STEP[what.replace(/^COV_/, "")] || what} ${sideJa(e.side)} ${e.size ?? e.amount ?? ""}`;
       const day = dayOf(e.at), head = day === shown ? "" : `<div class="ev-day">${esc(shown = day)}</div>`, clock = new Date(e.at).toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" });
-      return `${head}<div class="ev"><div>${esc(ln)}　${esc(sym)}${tracked && e.leg ? " " + esc(e.leg) : ""}<div class="sub"><span class="${failed ? "neg" : ""}">${esc(desc)}</span>　${clock}</div></div><div class="amt">${amt}</div></div>`;
+      return `${head}<div class="ev"><div>${esc(ln)}　${esc(withName(sym,laneMarket(e.lane)))}${tracked && e.leg ? " " + esc(e.leg) : ""}<div class="sub"><span class="${failed ? "neg" : ""}">${esc(desc)}</span>　${clock}</div></div><div class="amt">${amt}</div></div>`;
     }).join("") || '<div class="empty">配信された最近の範囲に該当取引がありません</div>';
     if (hits.length > list.length) $("events").insertAdjacentHTML("beforeend", '<button class="btn" id="evMore">さらに表示</button>');
     if ($("evMore")) $("evMore").onclick = () => { evMax += 40; renderEvents(evs); };
