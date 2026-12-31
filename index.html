@@ -1012,6 +1012,19 @@ html,body{overscroll-behavior-y:contain}
     const mixed=held.length && held.every(x=>Number.isFinite(x.estimate??x.broker))?held.reduce((a,x)=>a+(x.estimate??x.broker),0):null;
     const opened=new Set(Array.from(root.querySelectorAll("details[open]"),x=>x.dataset.key));
     const detail=(k,title,body)=>`<details data-key="${esc(k)}" ${opened.has(k)?"open":""}><summary>${title}</summary><div class="selBody">${body}</div></details>`;
+    const midday=()=>{
+      const m=d.midday;
+      if (!m?.day) return "";
+      const names={dot:"Dot",webneon:"Web Neon",astra6:"Astra 6.3 合議",dot6:"Dot 合議",decision:"Decision",decision_top_control:"Decision 首位対照",claude:"Claude",codex:"Codex",neon:"Agy",chat_monitor_LULU:"監視候補",chat_monitor_TSLA:"監視候補","astra6/momentum":"Astra 勢い","astra6/relative strength":"Astra 相対強度"};
+      const rows=m.items.map(r=>{
+        const time=Math.floor(r.minute/60)+":"+String(r.minute%60).padStart(2,"0");
+        const label=({PASS:"見送り",CLOSED:"30分後",OPEN:"途中",WAIT_ENTRY:"開始前",WAIT_PRICE:"価格待ち",MISSING_EXIT:"出口欠測",MISSING_ENTRY:"入口欠測"})[r.state]||"";
+        const pick=r.ticker?esc(r.ticker)+(r.side==="BUY"?" 買":" 売"):"";
+        return `<div class="selRow"><div>${esc(names[r.name]||r.name)}<div class="note">${time} ET　${pick} ${label}</div></div>${r.state==="PASS"||r.yen==null?"—":cash(r.yen)}</div>`;
+      }).join("");
+      const comparison=m.days?`${m.days}日平均　Decision ${esc(m.decision)}bp ／ 価格のみ ${esc(m.simple)}bp`:"判定後の決済待ち";
+      return `<section class="card">${detail("midday-paper",`<b>米国ザラ場の仮想損益</b>　${esc(m.day.slice(5))}`,`<div class="note">${stamp(m.asof)}更新・1案100万円換算。5分後の始値から30分、買い20bp・売り28bp控除。回答なしは非表示。個別票・対照は合算しません。</div>${rows}<p><b>寄り前の見送り比較 ${m.stopped?"終了":"観測中"}</b></p><div class="note">前日の引け前に同方向へ動いた銘柄を外した差。実売買には影響しません。<br>${comparison}</div>` )}</section>`;
+    };
     const matches=(m,x)=>paper.filter(r=>r.market===m && r.day===x.day && r.picks.some(p=>p.ticker===x.ticker&&p.side===x.side));
     const holding=(m,x)=>{
       const rows=matches(m,x), why=rows.filter(r=>r.group!=="統合比較"&&r.model!=="Claude＋GPT").map(r=>{
@@ -1040,6 +1053,7 @@ html,body{overscroll-behavior-y:contain}
       ${ref?`<div class="note">Saxo評価 ${cash(broker)} ・ 約15分遅延あり（取得 ${stamp(d.watch)}）</div>`:""}
       ${live.map(m=>m.held.map(x=>holding(m.market,x)).join("")+(m.pending.length?`<p>注文状態確認中 ・ ${esc(m.pending.map(t=>withName(t,m.market)).join(" / "))}</p>`:"")+(m.settling.length?`<p class="note">${markets[m.market]}株 ・ 損益照合待ち　${esc(m.settling.map(t=>withName(t,m.market)).join(" / "))}</p>${m.settling_estimates?.length?`<div class="note">照合待ちの値差 ・ 費用前、発注時為替で概算${Number.isFinite(m.settling_gross)?"　計 "+cash(m.settling_gross):"（一部のみ）"}<br>${m.settling_estimates.map(x=>esc(withName(x.ticker,m.market))+" "+cash(x.yen)).join(" / ")}</div>${Number.isFinite(m.settling_net_estimate)?`<div class="note">照合待ちの計上見込　${cash(m.settling_net_estimate)} ・ 決済直前の為替、各値差の絶対額の1%を控除した推定</div>`:""}`:""}`:"")).join("")}</section>
       <h2>これまでの確定損益</h2><section class="card selSettled"><div class="selRow"><b>米欧株 合計</b>${cash(live.length===2?sum(live,"total"):null)}</div>${settled}</section>
+      ${midday()}
       <h2>AIの成績くらべ（模擬売買）</h2>
       <section class="card selPaper"><div id="selBoard"></div></section>`;
     let market=store.get("obs.selMarket","US"), mode=store.get("obs.selMode","now");
